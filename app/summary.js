@@ -262,12 +262,16 @@ function renderSummary(rerender = false) {
   let boxPlaced = false;
   const rowHtml = (x, g) => {
     const k = editOf(x.step), nth = k ? (seen[k] = (seen[k] ?? -1) + 1) : -1;
-    const here = !!inlineEdit && k === inlineEdit.id && nth === inlineEdit.nth && k === x.step && editsInPlace(k);
+    // A row worked out from other answers (the wages, the totals, weekly hours as a month's) doesn't show the answer its
+    // Edit changes: a box in its place held a different number than the row says, like 40 hours a week under "Hours per
+    // month" or a yearly salary under "Wages per hour". Its Edit opens the question instead, in the question's own words.
+    const inPlace = k === x.step && editsInPlace(k) && !x.from;
+    const here = !!inlineEdit && k === inlineEdit.id && nth === inlineEdit.nth && inPlace;
     if (here) boxPlaced = true;
     return `
           <div${k ? ` data-row="${esc(`${k}:${nth}`)}"` : ""}${here ? ' class="editing"' : ""}><dt>${esc(x.label)}</dt>
           <dd>${here ? inlineBoxHtml(steps.find(s => s.id === k), `${x.label} (${g.form})`) : empty(x.value) ? `<span class="miss">Blank</span>` : markParts(x.value, marked[x.step])}</dd>
-          ${k && !here ? `<button class="link edit" data-fix="${k}" data-nth="${nth}"${k === x.step && editsInPlace(k) ? ' data-inline="1"' : ""} aria-label="Edit ${esc(x.label)} (${esc(g.form)})">Edit</button>` : ""}</div>`;
+          ${k && !here ? `<button class="link edit" data-fix="${k}" data-nth="${nth}"${inPlace ? ' data-inline="1"' : ""} aria-label="Edit ${esc(x.label)} (${esc(g.form)})">Edit</button>` : ""}</div>`;
   };
   paintSummary(`
     <div class="bar" role="progressbar" aria-label="Needed answers filled in" aria-valuenow="${scorePct}" aria-valuetext="${score.filled} of ${score.total} needed answers filled in" aria-valuemin="0" aria-valuemax="100"><span style="width:${scorePct}%"></span></div>

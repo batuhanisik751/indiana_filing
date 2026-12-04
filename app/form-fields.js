@@ -238,8 +238,9 @@ function feeWaiverFields(a) {
     salaried(a)
       // Worked out from the pay and the hours, so it can't be changed on the form itself, only through those questions.
       ? { from: ["payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per hour (worked out from your pay)",
-          hasWages && !waitOn ? `$${money(payRateCents(a) / 100)}` : "Left blank", hasWages ? waitOn || "payAmount" : "payAmount",
-          [{ t: "text", name: "HourlyRate", value: hasWages && !waitOn ? money(payRateCents(a) / 100) : "" }]) }
+          // With no hours, a per-hour figure can't be worked out: it stays blank, and a check says so (not $0.00).
+          hasWages && !waitOn ? (hoursPerMonth(a) > 0 ? `$${money(payRateCents(a) / 100)}` : "Left blank (no hours worked to divide the pay by)") : "Left blank", hasWages ? waitOn || "payAmount" : "payAmount",
+          [{ t: "text", name: "HourlyRate", value: hasWages && !waitOn && hoursPerMonth(a) > 0 ? money(payRateCents(a) / 100) : "" }]) }
       : f(FORM.fwMotion, "Wages per hour", isAmount(a.hourlyRate) ? `$${amountOrBlank(a.hourlyRate)}` : "Left blank", "hourlyRate",
           [{ t: "text", name: "HourlyRate", value: moneyOrBlank(a.hourlyRate) }]),
     // Per week, the form gets the month's hours, worked out, so the row can't be changed on the form itself either.

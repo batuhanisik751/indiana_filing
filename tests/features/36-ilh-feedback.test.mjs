@@ -312,3 +312,42 @@ describe("Wages: hours that may be per week, given as per month", () => {
     assert.equal(await p.textContent("#q"), "About how many hours are worked per month?");
   });
 });
+
+describe("Wages: Edit on a worked-out row opens the question it comes from", () => {
+  // Found by hand: a box in the row's place held the answer behind it, not what the row shows: a yearly salary under
+  // "Wages per hour (worked out from your pay)", 40 hours a week under "Hours per month", the hours under "Wages per month".
+  const button = label => p.locator("dl.vals > div", { hasText: label }).locator("[data-fix]").first();
+  const editRow = async label => {
+    await p.evaluate(() => { const d = document.querySelector('details[data-more="answers"]'); if (d) d.open = true; });
+    return [await button(label).getAttribute("data-inline"), await button(label).getAttribute("data-fix")];
+  };
+  const SALARY = { ...WAGES, payType: "salary", payPeriod: "year", payAmount: "40000", hoursPeriod: "week", monthlyHours: "40" };
+  test("a salary's worked-out wages per hour opens the pay question, in its own words", async () => {
+    await inject(p, "feewaiver", SALARY);
+    assert.deepEqual(await editRow("Wages per hour (worked out from your pay)"), [null, "payAmount"]);
+    await button("Wages per hour (worked out from your pay)").click();
+    assert.equal(await step(p), "payAmount");
+    assert.equal(await p.textContent("#q"), "How much is paid per year, before taxes?");
+    assert.equal(await p.inputValue("#ans"), "40000");
+  });
+  test("hours per week worked out as a month's opens the hours question, which says per week", async () => {
+    await inject(p, "feewaiver", SALARY);
+    assert.deepEqual(await editRow("Hours per month (worked out from hours per week)"), [null, "monthlyHours"]);
+    await button("Hours per month (worked out from hours per week)").click();
+    assert.equal(await p.textContent("#q"), "About how many hours are worked per week?");
+  });
+  test("edge: the wages per month and Total Income rows open questions too, and answers shown as typed still edit in place", async () => {
+    await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "160" });
+    assert.equal((await editRow("Wages per month (worked out for you)"))[0], null);
+    assert.equal((await editRow("6. and Total Income"))[0], null);
+    assert.deepEqual(await editRow("Hours per month"), ["1", "monthlyHours"]);
+    assert.deepEqual(await editRow("Wages per hour"), ["1", "hourlyRate"]);
+  });
+  test("edge: a salary with 0 hours leaves the wages per hour blank, not $0.00, and says why", async () => {
+    await inject(p, "feewaiver", { ...SALARY, payPeriod: "month", payAmount: "3000", monthlyHours: "0" });
+    assert.equal(await row("Wages per hour (worked out from your pay)"), "Left blank (no hours worked to divide the pay by)");
+    assert.equal(await row("Wages per month (worked out for you)"), "$3,000.00");
+    assert.match((await flagsFor(p, "monthlyHours"))[0] || "", /^check\|Hours worked\|The form lists wages as dollars per hour times hours per month\. With 0 hours worked/);
+    assert.equal(await scoreMatchesFlags(p), true);
+  });
+});

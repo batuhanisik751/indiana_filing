@@ -80,9 +80,13 @@ describe("Fix 2: each flag is one line, Missing first, with the reason on tap", 
   const row = id => p.locator(`ul.flags li:has([data-fix="${id}"])`).first();
   const shown = loc => loc.evaluate(e => e.innerText);
   test("a missing answer is one line, its title, and why it's needed opens on tap", async () => {
+    // The page remembers which "More" was open, so one an earlier test opened isn't left open here; the line is read
+    // from its parts, since innerText can include a closed "More"'s text at some moments (TG19).
+    await p.evaluate(() => openMore.clear());
     await inject(p, "appearance", { phone: "" });
     const r = row("phone");
-    assert.equal((await shown(r)).replace(/\s+/g, " ").trim(), "Missing Phone number Fix");
+    assert.equal(await r.evaluate(e => e.querySelector("details.more").open), false, "why it's needed starts closed");
+    assert.equal((await r.evaluate(e => [e.querySelector(".tag").textContent, e.querySelector("summary").innerText, e.querySelector("[data-fix]").textContent].join(" "))).replace(/\s+/g, " ").trim(), "Missing Phone number Fix");
     await r.locator("summary").click();
     assert.match(await shown(r), /The official form says a phone number is required/);
   });

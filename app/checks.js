@@ -540,6 +540,9 @@ function runChecks() {
       flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A week has at most 168 hours, and this number goes into the wages on this sworn form. Check it, and check that you meant hours per week." });
     else if (has("monthlyHours") && a.hoursPeriod !== "week" && toNum(a.monthlyHours) > 744)
       flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A month has at most 744 hours, and this number goes into the wages on this sworn form. Check it." });
+    // A salary or pay by the job with 0 hours: the form's wages per hour can't be worked out, so it stays blank.
+    if (has("monthlyHours") && salaried(a) && !wagesWaitOn(a) && hoursPerMonth(a) <= 0)
+      flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "The form lists wages as dollars per hour times hours per month. With 0 hours worked, the wages per hour can't be worked out, so that line stays blank on this sworn form. Enter the hours worked." });
     // A weekly number given as monthly counts about a quarter of the wages (Indiana Legal Help's review: 40 typed as
     // hours per month). Few hours a month can be right, so this only asks.
     else if (has("monthlyHours") && a.hoursPeriod !== "week" && !periodUnsure(a) && toNum(a.monthlyHours) > 0 && toNum(a.monthlyHours) <= 60) {
