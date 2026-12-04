@@ -175,7 +175,9 @@ const serviceSteps = (sec, firstHelp = "The form's Certificate of Service says y
 const signSteps = (sec, help) => [
   { id: "fileMethod", sec, type: "choice", label: "How you'll sign",
     q: "How will you file your forms?",
-    help: "Indiana's E-Filing User Guide says e-filed documents can be signed with \"/s/\" followed by your name. If you file on paper, the signature lines are left blank so you can sign by hand.",
+    // What e-filing is, before it's chosen (first-time user review: it was explained only after).
+    help: "E-filing means filing your forms online instead of at the courthouse: Indiana Legal Help's page on how to electronically file forms with the court explains it. Indiana's E-Filing User Guide says e-filed documents can be signed with \"/s/\" followed by your name. If you file on paper, the signature lines are left blank so you can sign by hand.",
+    link: { href: LINKS.efile, text: "Indiana Legal Help: How to Electronically File Forms with the Court" },
     options: [["paper", "On paper at the courthouse. I'll sign by hand."], ["efile", "Online through e-filing. Sign with \"/s/\" and my name."]] },
   { id: "signDate", sec, type: "date", label: "Date you'll sign",
     q: "What date will you sign the form?",
@@ -193,7 +195,7 @@ const fwCaseSteps = sec => [
     q: "What kind of court will you file in?",
     help: "The official instructions say to select the court type if you know it, and leave it blank if you don't. They also say to leave the cause number (the case number) blank.",
     link: { href: LINKS.feeWaiverInstructions, text: "Fee waiver instructions" },
-    options: [["CIRCUIT", "Circuit Court"], ["SUPERIOR", "Superior Court"], ["PROBATE", "Probate Court"], ["unknown", "I don't know"]] },
+    options: [["CIRCUIT", "Circuit Court"], ["SUPERIOR", "Superior Court"], ["PROBATE", "Probate Court"], ["unknown", "I don't know (the instructions say to leave it blank)"]] },
   { id: "otherPerson", sec, type: "text", label: "Other person in the case", optional: true, noWords: true,
     q: "Who is the other person in your case?",
     help: "This is the person you're filing against, called the respondent. The official instructions say that if there's no other person, like in a name change, leave this blank." },

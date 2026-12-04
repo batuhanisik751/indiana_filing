@@ -292,3 +292,15 @@ describe("After the download: the steps to keep or print, and who gets a copy", 
     assert.match((await nextStep("Send a copy to the other side")).short, /The Certificate of Service on your form says who, how and when\.$/);
   });
 });
+
+describe("Two last small things", () => {
+  test("the signing question says what e-filing is before it's chosen, and links Indiana Legal Help's page on it", async () => {
+    await reset(p); await pick(p, "appearance"); await walk(p, "fileMethod");
+    assert.match(await p.textContent("#qhelp"), /^E-filing means filing your forms online instead of at the courthouse: Indiana Legal Help's page on how to electronically file forms with the court explains it\./);
+    assert.equal(await p.getAttribute("#qhelp a", "href"), "https://indianalegalhelp.org/how-to-electronically-file-forms-with-the-court/");
+  });
+  test("the fee waiver's \"I don't know\" court type says what the instructions say to do, unlike \"I'm not sure\"", async () => {
+    await reset(p); await pick(p, "feewaiver"); await walk(p, "fwCourtType");
+    assert.match(await p.textContent(".choices"), /I don't know \(the instructions say to leave it blank\)/);
+  });
+});
