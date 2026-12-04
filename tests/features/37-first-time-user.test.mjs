@@ -90,3 +90,65 @@ describe("Continuance: not having spoken to the other party yet, and the proof t
     }
   });
 });
+
+describe("\"What fits\" screens: a short plain lead, the choices next, and the sources' full words under More", () => {
+  // They read at grade 12 to 15 ("deemed at issue without responsive pleadings"), Appearance and Answer weren't
+  // explained where they first appeared, and on a phone the choices were about two screens down.
+  const result = async (kind, paper, canGo) => {
+    await reset(p);
+    await p.evaluate(([kind, paper, canGo]) => { triage = { kind, ...(paper ? { paper } : {}), ...(canGo ? { canGo } : {}) }; mode = "triage"; render(); }, [kind, paper, canGo]);
+  };
+  const lead = () => p.$$eval(".lead p", ps => ps.map(x => x.textContent));
+  // Flesch-Kincaid grade, counting syllables by vowel groups (a silent final e doesn't count).
+  const grade = text => {
+    const sentences = text.split(/[.!?]+\s/).filter(Boolean).length, words = text.match(/[A-Za-z']+/g) || [];
+    const syl = w => Math.max(1, (w.toLowerCase().replace(/e$/, "").match(/[aeiouy]+/g) || []).length);
+    return 0.39 * (words.length / sentences) + 11.8 * (words.reduce((n, w) => n + syl(w), 0) / words.length) - 15.59;
+  };
+  test("small claims: two sentences first, saying who says each thing, and defining the Appearance", async () => {
+    await result("smallclaims", null, "yes");
+    assert.deepEqual(await lead(), [
+      "Your case is in small claims court. The Small Claims Manual says a Notice of Claim orders you to appear in court on its date, and that if you don't, the plaintiff can ask for a default judgment: a decision for them.",
+      "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Indiana Legal Help's instructions call the Appearance the form that tells the court and the other party how to contact you.",
+    ]);
+  });
+  test("the choices come before the sources' full words, which are closed under More, with every source still linked", async () => {
+    const order = await p.evaluate(() => { const els = [...app.querySelectorAll(".lead, [data-start], details.more")]; return els.map(e => e.matches(".lead") ? "lead" : e.matches("[data-start]") ? "choice" : "more"); });
+    assert.deepEqual(order.filter((x, i) => x !== order[i - 1]), ["lead", "choice", "more"]);
+    const more = p.locator("details.more", { hasText: "What the sources say, in full" });
+    assert.equal(await more.evaluate(d => d.open), false);
+    assert.match(await more.textContent(), /deemed at issue without responsive pleadings/, "the rule's own words are still there");
+    assert.ok((await more.locator("a").count()) >= 4);
+  });
+  test("edge: can't go on that date: the lead says the Verified Motion for Continuance asks for a new date", async () => {
+    await result("smallclaims", null, "no");
+    assert.equal((await lead())[2], "You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date.");
+  });
+  test("a complaint: the twenty days, and what the Answer and the Appearance are, in the instructions' words", async () => {
+    await result("debt", "complaint");
+    assert.deepEqual(await lead(), [
+      "A Complaint starts a lawsuit against you, Indiana Legal Help's Answer instructions say. They say you generally have twenty days to file your Answer once you've received it.",
+      "In the Answer, they say, you tell the court which parts of the Complaint you agree with, disagree with, or aren't sure about. The Appearance tells the court and the other party how to contact you.",
+    ]);
+  });
+  test("edge: the leads read far more plainly than the sources' full words did", async () => {
+    for (const [kind, paper] of [["smallclaims", null], ["debt", "complaint"]]) {
+      await result(kind, paper, "yes");
+      const g = grade((await lead()).join(" ")), full = grade(await p.locator("details.more ul.facts").textContent());
+      assert.ok(g < 10 && g < full - 2, `${kind}: lead grade ${g.toFixed(1)}, full text ${full.toFixed(1)}`);
+    }
+  });
+  test("on a phone, the first choice is on the first screen", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    for (const [kind, paper] of [["smallclaims", null], ["debt", "complaint"]]) {
+      await q.evaluate(([kind, paper]) => { triage = { kind, ...(paper ? { paper } : { canGo: "yes" }) }; mode = "triage"; render(); window.scrollTo(0, 0); }, [kind, paper]);
+      const top = await q.evaluate(() => document.querySelector("[data-start]").getBoundingClientRect().top);
+      assert.ok(top < 812 - 60, `${kind}: the first choice starts at ${Math.round(top)}px`);
+    }
+    await q.context().close();
+  });
+  test("the paper question says a Complaint may come with a Summons", async () => {
+    await reset(p); await p.click('[data-kind="debt"]');
+    assert.equal(await p.textContent("#qhelp"), "Look at the title near the top of the first page of each paper. A Complaint may come with a Summons, so if the first page says Summons, look at the next paper.");
+  });
+});

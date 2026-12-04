@@ -35,7 +35,7 @@ const TRIAGE_STEPS = [
   { id: "kind", label: "Kind of case", q: "What is your case about?", help: "Pick the one that fits.", showIf: () => triageFromSummary,
     options: Object.entries(CASE_KINDS).map(([k, c]) => [k, c.pick]) },
   { id: "paper", label: "Main paper you got", q: "What is the main paper you got called?", showIf: t => t.kind !== "smallclaims",
-    help: "Look at the title near the top of the first page.",
+    help: "Look at the title near the top of the first page of each paper. A Complaint may come with a Summons, so if the first page says Summons, look at the next paper.",
     options: [["notice", "Notice of Claim"], ["complaint", "Complaint (it may come with a Summons)"], ["unsure", "Something else, or I'm not sure"]] },
   { id: "canGo", label: "Can you go to court on that date", showIf: t => paperOf(t) === "notice",
     q: "Can you go to court at the date and time on your Notice of Claim?",
@@ -54,6 +54,13 @@ const SMALL_CLAIMS_FACTS = [
 function triageResult(t) {
   if (paperOf(t) === "notice") return {
     title: kindOf(t).notice,
+    // What matters most, first and short; the sources' full wording is under More (first-time user review: these screens
+    // read at grade 12 to 15, and the choices were two phone screens down).
+    lead: [
+      "Your case is in small claims court. The Small Claims Manual says a Notice of Claim orders you to appear in court on its date, and that if you don't, the plaintiff can ask for a default judgment: a decision for them.",
+      "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Indiana Legal Help's instructions call the Appearance the form that tells the court and the other party how to contact you.",
+      ...(t.canGo === "no" ? ["You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date."] : []),
+    ],
     facts: t.canGo === "unsure" ? [...SMALL_CLAIMS_FACTS,
       "Not sure about your court date? It is printed on your Notice of Claim. You can also look up your case at mycase.in.gov, and Indiana's court staff page says staff can give you information from your case file, including when your next court hearing is."]
       : SMALL_CLAIMS_FACTS,
@@ -67,6 +74,10 @@ function triageResult(t) {
   };
   if (t.paper === "complaint") return {
     title: kindOf(t).complaint,
+    lead: [
+      "A Complaint starts a lawsuit against you, Indiana Legal Help's Answer instructions say. They say you generally have twenty days to file your Answer once you've received it.",
+      "In the Answer, they say, you tell the court which parts of the Complaint you agree with, disagree with, or aren't sure about. The Appearance tells the court and the other party how to contact you.",
+    ],
     facts: [
       "Indiana Legal Help's Answer instructions define a Complaint as the official legal document filed by the plaintiff to start a civil lawsuit against you.",
       "Indiana Legal Help says its Answer form is for people being sued in superior or circuit court, that Answers are not usually filed in small claims court or family court, and that the court might decide the case without you if you don't file an Answer when you're required to.",
@@ -191,10 +202,15 @@ function renderTriage() {
   const r = triageResult(triage);
   app.innerHTML = `
     <h1 tabindex="-1">${esc(r.title)}</h1>
-    <ul class="facts">${r.facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
-    <p class="srcs">${r.sources.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>
+    ${r.lead ? `<div class="lead">${r.lead.map(x => `<p>${esc(x)}</p>`).join("")}</div>
     ${r.choices.length ? `<h2 class="sub">Choose what you want to do</h2>
       ${r.choices.map(([k, label, blurb]) => `<button class="pick" data-start="${k}"><strong>${esc(label)}</strong><span>${esc(blurb)}</span>${takesHtml(k)}</button>`).join("")}` : ""}
+    ${moreHtml(`<ul class="facts">${r.facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+      <p class="srcs">${r.sources.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>`, "What the sources say, in full", `whatfits:${paperOf(triage) || "unsure"}`, { cls: "nohover" })}`
+    : `<ul class="facts">${r.facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="srcs">${r.sources.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>
+    ${r.choices.length ? `<h2 class="sub">Choose what you want to do</h2>
+      ${r.choices.map(([k, label, blurb]) => `<button class="pick" data-start="${k}"><strong>${esc(label)}</strong><span>${esc(blurb)}</span>${takesHtml(k)}</button>`).join("")}` : ""}`}
     ${r.papers ? `<h2 class="sub">Found the title?</h2>
       ${r.papers.map(([k, label]) => `<button class="pick" data-paper="${k}"><strong>${esc(label)}</strong></button>`).join("")}
       <button class="pick" id="allChoices"><strong>See all the choices</strong><span>Go back to the first screen.</span></button>` : ""}
