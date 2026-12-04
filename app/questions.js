@@ -285,7 +285,9 @@ const fwIncomeSteps = sec => [
   { id: "payAmount", sec, type: "money", label: "Pay before taxes", optional: true, kind: ["incomeKinds", "wages"], showIf: a => listed(a.incomeKinds, "wages") && salaried(a),
     q: a => `How much is paid ${PAY_PERIODS[a.payPeriod]?.per || "in each pay period"}, before taxes?`,
     help: `The form asks for wages before anything is taken out, so use the amount before taxes. ${incomeHelp}` },
-  { id: "hoursPeriod", sec, type: "choice", label: "Hours counted per week or per month", showIf: a => listed(a.incomeKinds, "wages") && payEntered(a),
+  // Skipped, the hours are per month: the next question then asks per month, as it did before this was asked.
+  { id: "hoursPeriod", sec, type: "choice", label: "Hours counted per week or per month", optional: true, showIf: a => listed(a.incomeKinds, "wages") && payEntered(a),
+    need: "If you skip this, the next question asks for the hours per month.",
     q: "Do you know the hours worked per week or per month?",
     help: "The form asks for hours per month. Many people know their hours per week instead. Pick the one you know, and a weekly number is changed into a monthly one for you (52 weeks divided by 12 months, to the nearest hour).",
     options: [["week", "Per week"], ["month", "Per month"]] },

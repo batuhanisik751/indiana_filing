@@ -135,7 +135,6 @@ const BLANK_WHY = {
   acceptEmail: ["Trial Rule 3.1 says the Appearance must state whether you will accept court papers by email.", "tr31"],
   monthlyHours: ["The Verified Motion for Fee Waiver works out wages as dollars per hour times hours per month."],
   payPeriod: ["The Verified Motion for Fee Waiver counts wages per month, so the tool needs to know how often this pay is counted to work out the monthly wages. Until you answer, wages and Total Income stay blank."],
-  hoursPeriod: ["The Verified Motion for Fee Waiver asks for hours per month, and an hours-per-week number in its place would count about a quarter of the wages. Until you answer, wages and Total Income stay blank."],
   otherIncomeDesc: ["The Verified Motion for Fee Waiver says to describe other income."],
   bank: ["The Verified Motion for Fee Waiver asks how much you have in the bank."],
   otherCostsDesc: ["The Verified Motion for Fee Waiver says to describe other expenses."],
@@ -182,7 +181,7 @@ const CHECKS_HOW = [
   { title: "Your request", forms: ["continuance"],
     says: "That the time you need is days or weeks, not a date, and whether you've said when you spoke to the other party and whether they agreed, and a date for that talk that's in the future (items 4 and 6 of the Verified Motion for Continuance; item 6 says the talk already happened).", src: () => [CHECK_SRC.cont] },
   { title: "Amounts", forms: ["feewaiver"],
-    says: "Amounts that aren't numbers, unusually high ones ($100,000 or more, wages of $100 an hour or more, including pay that works out to that, more than 168 hours a week or 744 hours a month), and income or expenses left out of this sworn form.", src: () => [CHECK_SRC.fw] },
+    says: "Amounts that aren't numbers, unusually high ones ($100,000 or more, wages of $100 an hour or more, including pay that works out to that, more than 168 hours a week or 744 hours a month), 60 or fewer hours a month, which may be hours per week, and income or expenses left out of this sworn form.", src: () => [CHECK_SRC.fw] },
   { title: "Certificate of Service", forms: CASE_FORMS_HOW,
     says: "Who got a copy, how and when; that how you sent it fits the form's printed wording and how you're filing; and a service date before the date you sign.", src: () => [RULES.tr5] },
   { title: "Email", forms: ["respond", "appearance", "continuance", "feewaiver"],
@@ -541,6 +540,12 @@ function runChecks() {
       flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A week has at most 168 hours, and this number goes into the wages on this sworn form. Check it, and check that you meant hours per week." });
     else if (has("monthlyHours") && a.hoursPeriod !== "week" && toNum(a.monthlyHours) > 744)
       flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A month has at most 744 hours, and this number goes into the wages on this sworn form. Check it." });
+    // A weekly number given as monthly counts about a quarter of the wages (Indiana Legal Help's review: 40 typed as
+    // hours per month). Few hours a month can be right, so this only asks.
+    else if (has("monthlyHours") && a.hoursPeriod !== "week" && !periodUnsure(a) && toNum(a.monthlyHours) > 0 && toNum(a.monthlyHours) <= 60) {
+      const n = toNum(a.monthlyHours);
+      flags.push({ level: "check", title: "Hours worked", fix: "hoursPeriod", why: `${n} hours a month is about ${Math.round(n * 12 / 52)} hours a week, and this number goes into the wages on this sworn form. If ${n} is the hours worked per week, choose Per week, so the form counts about ${Math.round(n * 52 / 12)} hours a month.` });
+    }
     vis.filter(s => s.type === "money" && s.id !== "hourlyRate" && s.id !== "payAmount" && validNum(s, a[s.id]) && toNum(a[s.id]) >= 100000).forEach(s =>
       flags.push({ level: "check", title: s.label, fix: s.id, why: `$${money(toNum(a[s.id]))} is unusually high for this sworn form. Check the number, including the decimal point.` }));
     if (!salaried(a) && toNum(a.hourlyRate) >= 100)

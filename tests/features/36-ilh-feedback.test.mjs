@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
-import { fresh, close, reset, pick, walk, inject, step, jump, answer, flagsFor, fieldRows, scoreMatchesFlags, editHere, pdfText, ROOT } from "../lib.mjs";
+import { fresh, close, reset, pick, walk, inject, step, jump, answer, flagsFor, fieldRows, scoreMatchesFlags, editHere, pdfText, ROOT, SAVED } from "../lib.mjs";
 import { loadSources, watch, pageText } from "../../scripts/watch-sources.mjs";
 
 let p;
@@ -152,27 +152,46 @@ describe("Wages: hours per week or per month", () => {
     await answer(p, "week");
     assert.equal(await p.textContent("#q"), "About how many hours are worked per week?");
   });
-  test("40 hours a week prints as 173 hours a month, and wages as $12.50 times 173", async () => {
+  test("40 hours a week prints as 173.33 hours a month, and wages as $12.50 times 40 times 52 over 12", async () => {
     await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "week", monthlyHours: "40" });
-    assert.equal(await row("Hours per month (worked out from hours per week)"), "173 (40 a week)");
-    assert.equal(await row("Wages per month (worked out for you)"), "$2,162.50");
-    assert.equal(await row("6. and Total Income"), "$2,162.50");
+    assert.equal(await row("Hours per month (worked out from hours per week)"), "173.33 (40 a week)");
+    // $2,166.67, not $12.50 times a rounded 173 hours ($2,162.50): the wages count in this sworn form's Total Income.
+    assert.equal(await row("Wages per month (worked out for you)"), "$2,166.67");
+    assert.equal(await row("6. and Total Income"), "$2,166.67");
     const text = await pdfText(p);
-    assert.match(text, /\b173\b/);
-    assert.match(text, /2,162\.50/);
+    assert.match(text, /\b173\.33\b/);
+    assert.match(text, /2,166\.67/);
   });
   test("hours per month print as typed, as before", async () => {
     await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "80.5" });
     assert.equal(await row("Hours per month"), "80.5");
     assert.equal(await row("Wages per month (worked out for you)"), "$1,006.25");
   });
-  test("left unanswered, the wages wait for it and it's flagged Missing, with the reason", async () => {
-    await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "", monthlyHours: "40" });
+  test("skipped, the hours are per month, as the next question then asks, and nothing is flagged Missing", async () => {
+    await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "", monthlyHours: "160" });
+    assert.equal(await row("Hours per month"), "160");
+    assert.equal(await row("Wages per month (worked out for you)"), "$2,000.00");
+    assert.equal(await row("6. and Total Income"), "$2,000.00");
+    assert.deepEqual(await flagsFor(p, "hoursPeriod"), []);
+    assert.equal(await scoreMatchesFlags(p), true);
+  });
+  test("edge: marked \"I'm not sure\", the wages wait for it, and the total says what it's waiting for", async () => {
+    await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "", monthlyHours: "40" }, { hoursPeriod: true });
     assert.equal(await row("Hours per month"), "Left blank until you say whether the hours are per week or per month");
     assert.equal(await row("Wages per month (worked out for you)"), "Left blank");
-    assert.equal(await row("6. and Total Income"), "Left blank until you enter your hours worked");
-    assert.match((await flagsFor(p, "hoursPeriod"))[0] || "", /^missing\|Hours counted per week or per month\|.*an hours-per-week number in its place would count about a quarter of the wages/);
+    assert.equal(await row("6. and Total Income"), "Left blank until you say whether the hours are per week or per month");
+    assert.deepEqual((await flagsFor(p, "monthlyHours")).filter(f => /hours a week/.test(f)), [], "no low-hours question while it's unsure");
     assert.equal(await scoreMatchesFlags(p), true);
+  });
+  test("edge: a fee waiver saved before the per-week choice was added keeps its wages", async () => {
+    const q = await fresh();
+    await q.evaluate(k => { localStorage.setItem("icfh-save-pref", "on"); localStorage.setItem(k, JSON.stringify({ v: 1, sitKey: "feewaiver", answers: { incomeKinds: "wages", expenseKinds: "none", hourlyRate: "12.50", monthlyHours: "160" }, unsure: {}, savedAt: Date.now() - 864e5 })); }, SAVED);
+    await q.reload(); await q.waitForSelector("#resume");
+    await q.click("#resume >> text=Continue");
+    await q.waitForFunction(() => sitKey === "feewaiver");
+    assert.equal(await q.evaluate(() => wages(visibleAnswers())), 2000);
+    assert.deepEqual(await q.evaluate(() => runChecks().filter(f => /^(hoursPeriod|monthlyHours)$/.test(f.fix)).map(f => f.title)), []);
+    await q.context().close();
   });
   test("edge: more than 168 hours a week is flagged, and 744 a month still is", async () => {
     await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "week", monthlyHours: "170" });
@@ -196,15 +215,24 @@ describe("Wages: paid a salary or by the job", () => {
     await answer(p, "52,000");
     assert.equal(await step(p), "hoursPeriod");
   });
-  test("$52,000 a year at 40 hours a week: $25.05 an hour for 173 hours, and wages are that rate times those hours", async () => {
+  test("$52,000 a year at 40 hours a week: wages are the month's pay, $4,333.33, at $25.00 an hour for 173.33 hours", async () => {
     await inject(p, "feewaiver", { ...WAGES, payType: "salary", payPeriod: "year", payAmount: "52000", hoursPeriod: "week", monthlyHours: "40" });
-    assert.equal(await row("Wages per hour (worked out from your pay)"), "$25.05");
-    assert.equal(await row("Hours per month (worked out from hours per week)"), "173 (40 a week)");
-    assert.equal(await row("Wages per month (worked out for you)"), "$4,333.65");
-    assert.equal(await row("6. and Total Income"), "$4,333.65");
+    assert.equal(await row("Wages per hour (worked out from your pay)"), "$25.00");
+    assert.equal(await row("Hours per month (worked out from hours per week)"), "173.33 (40 a week)");
+    assert.equal(await row("Wages per month (worked out for you)"), "$4,333.33");
+    assert.equal(await row("6. and Total Income"), "$4,333.33");
     const text = await pdfText(p);
-    assert.match(text, /25\.05/);
-    assert.match(text, /4,333\.65/);
+    assert.match(text, /25\.00/);
+    assert.match(text, /4,333\.33/);
+  });
+  test("edge: $40,000 a year is $3,333.33 a month on the sworn form, not the rounded rate times the rounded hours", async () => {
+    await inject(p, "feewaiver", { ...WAGES, payType: "salary", payPeriod: "year", payAmount: "40,000", hoursPeriod: "week", monthlyHours: "40" });
+    assert.equal(await row("Wages per month (worked out for you)"), "$3,333.33");
+    assert.equal(await row("Wages per hour (worked out from your pay)"), "$19.23");
+    for (const [period, amount, month] of [["week", "800", "$3,466.67"], ["twoWeeks", "1,600", "$3,466.67"], ["month", "3,000", "$3,000.00"]]) {
+      await inject(p, "feewaiver", { ...WAGES, payType: "job", payPeriod: period, payAmount: amount, hoursPeriod: "month", monthlyHours: "160" });
+      assert.equal(await row("Wages per month (worked out for you)"), month, `${amount} ${period}`);
+    }
   });
   test("by the job, $1,200 every two weeks at 30 hours a week: $2,600 a month over 130 hours is $20.00 an hour", async () => {
     await inject(p, "feewaiver", { ...WAGES, payType: "job", payPeriod: "twoWeeks", payAmount: "1,200", hoursPeriod: "week", monthlyHours: "30" });
@@ -220,7 +248,7 @@ describe("Wages: paid a salary or by the job", () => {
   test("left without how often it's paid, the wages wait and it's flagged Missing", async () => {
     await inject(p, "feewaiver", { ...WAGES, payType: "salary", payPeriod: "", payAmount: "3000", hoursPeriod: "month", monthlyHours: "160" });
     assert.equal(await row("Wages per hour (worked out from your pay)"), "Left blank");
-    assert.equal(await row("6. and Total Income"), "Left blank until you enter your hours worked");
+    assert.equal(await row("6. and Total Income"), "Left blank until you say which amount of pay you know");
     assert.match((await flagsFor(p, "payPeriod"))[0] || "", /^missing\|How often the pay is counted\|/);
     assert.equal(await scoreMatchesFlags(p), true);
   });
@@ -232,7 +260,7 @@ describe("Wages: paid a salary or by the job", () => {
   });
   test("edge: pay that works out to $100 an hour or more is flagged to check the amount and how often it's paid", async () => {
     await inject(p, "feewaiver", { ...WAGES, payType: "salary", payPeriod: "month", payAmount: "52000", hoursPeriod: "week", monthlyHours: "40" });
-    assert.match((await flagsFor(p, "payAmount"))[0] || "", /^check\|Pay before taxes\|\$52,000\.00 per month for 173 hours a month works out to \$300\.58 an hour/);
+    assert.match((await flagsFor(p, "payAmount"))[0] || "", /^check\|Pay before taxes\|\$52,000\.00 per month for 173\.33 hours a month works out to \$300\.01 an hour/);
   });
   test("edge: skipping how wages are paid asks for the hourly wage, as before", async () => {
     await reset(p); await pick(p, "feewaiver");
@@ -248,5 +276,39 @@ describe("Wages: paid a salary or by the job", () => {
     assert.equal(await row("Wages per hour"), "$12.50");
     assert.equal(await row("Wages per month (worked out for you)"), "$1,000.00");
     assert.ok(!(await fieldRows(p)).some(([, v]) => /52,000|25\.05/.test(v)));
+  });
+});
+
+describe("Wages: hours that may be per week, given as per month", () => {
+  // The review: 40 typed as hours per month, when it was 40 a week, counted about a quarter of the wages with no word.
+  test("40 hours per month asks whether 40 is per week, and its Fix opens the per-week-or-month question", async () => {
+    await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "40" });
+    const [flag] = (await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod")));
+    assert.equal(flag.level, "check");
+    assert.equal(flag.why, "40 hours a month is about 9 hours a week, and this number goes into the wages on this sworn form. If 40 is the hours worked per week, choose Per week, so the form counts about 173 hours a month.");
+    assert.equal(await scoreMatchesFlags(p), true);
+  });
+  test("edge: the same when the per-week question was skipped, and on a salary", async () => {
+    await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "", monthlyHours: "40" });
+    assert.equal((await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod").length)), 1);
+    await inject(p, "feewaiver", { ...WAGES, payType: "salary", payPeriod: "month", payAmount: "3000", hoursPeriod: "month", monthlyHours: "40" });
+    assert.equal((await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod").length)), 1);
+  });
+  test("edge: 61 hours a month, 40 hours per week, and no hours at all ask nothing", async () => {
+    for (const over of [{ hoursPeriod: "month", monthlyHours: "61" }, { hoursPeriod: "week", monthlyHours: "40" }, { hoursPeriod: "month", monthlyHours: "0" }]) {
+      await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", ...over });
+      assert.deepEqual(await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod").map(f => f.why)), [], JSON.stringify(over));
+    }
+  });
+  test("edge: \"How this tool checks your answers\" lists it", async () => {
+    assert.match(await p.evaluate(() => checksHowFor("feewaiver").find(c => c.title === "Amounts").says), /60 or fewer hours a month, which may be hours per week/);
+  });
+  test("edge: the per-week question says what skipping it means", async () => {
+    await reset(p); await pick(p, "feewaiver");
+    await walk(p, "incomeKinds"); await answer(p, "wages"); await answer(p, "hourly"); await answer(p, "12.50");
+    assert.equal(await step(p), "hoursPeriod");
+    assert.equal(await p.textContent("#qneed"), "If you skip this, the next question asks for the hours per month.");
+    await p.click("#next");
+    assert.equal(await p.textContent("#q"), "About how many hours are worked per month?");
   });
 });
