@@ -242,3 +242,53 @@ describe("Smaller things a first-time user tripped on", () => {
     assert.equal(await p.textContent("#qhelp"), "The form asks for the date of service: the date you send or give them their copy. Indiana Legal Help's instructions say you must say when you gave them the copies and how.");
   });
 });
+
+describe("After the download: the steps to keep or print, and who gets a copy", () => {
+  // The next steps couldn't be printed or saved (the page prints only a note), and "Send a copy" didn't name the
+  // people already entered.
+  test("each summary offers the steps as their own PDF, which says it isn't a court form", async () => {
+    for (const form of ["respond", "appearance", "continuance", "feewaiver"]) {
+      await inject(p, form);
+      await p.waitForFunction(() => pdfState.result && !pdfState.busy, null, { timeout: 120000 });
+      assert.equal(await p.textContent(".stepsave"), "Save or print these steps (PDF) Not a court form: don't file it.", form);
+    }
+  });
+  test("the PDF has every step in order, its full text and sources, and nothing of it gets into the court forms", async () => {
+    await inject(p, "respond");
+    await p.waitForFunction(() => pdfState.result && !pdfState.busy, null, { timeout: 120000 });
+    const steps = await p.evaluate(() => nextSteps(sitKey, visibleAnswers()));
+    const [dl] = await Promise.all([p.waitForEvent("download"), p.click("#saveSteps")]);
+    assert.equal(dl.suggestedFilename(), "What-to-do-next-Respond-to-a-debt-lawsuit.pdf".replace("Respond-to-a-debt-lawsuit", await p.evaluate(() => fileStem(SITUATIONS.respond.title))));
+    const text = await p.evaluate(async b64 => {
+      await loadPreviewTools();
+      const doc = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)) }).promise;
+      let all = "";
+      for (let i = 1; i <= doc.numPages; i++) all += (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(" ") + " ";
+      return all.replace(/\s+/g, " ");
+    }, (await (await import("node:fs")).promises.readFile(await dl.path())).toString("base64"));
+    assert.match(text, /This is not a court form: don't file it\./);
+    let at = 0;
+    steps.forEach((s, i) => { const k = text.indexOf(`${i + 1}. ${s.title}`, at); assert.ok(k >= at, `step ${i + 1} in order: ${s.title}`); at = k; });
+    assert.match(text, /Sources: /);
+    const court = await p.evaluate(async () => {
+      const doc = await pdfjsLib.getDocument({ data: pdfState.result.all.slice() }).promise;
+      let all = "";
+      for (let i = 1; i <= doc.numPages; i++) all += (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(" ") + " ";
+      return all;
+    });
+    assert.doesNotMatch(court, /What to do next|not a court form/);
+  });
+  test("Send a copy names who your Certificate of Service lists, how and when", async () => {
+    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc1Method: "First Class U.S. mail", svc1Date: "2026-12-07" });
+    assert.equal((await nextStep("Send a copy to the other side")).short, "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case. The Certificate of Service on your form lists Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802, by First Class U.S. mail, on 12/07/2026.");
+  });
+  test("edge: with many people it gives their names, then how many, and with none it says what it did", async () => {
+    const many = { svcMore1: "yes", svcMore2: "yes", svc2Name: "Bea Long-Name Collections Agency", svc2Address: "100 Very Long Street Name, Suite 4000, Indianapolis, IN 46204", svc3Name: "Carlos Example", svc3Address: "300 Main St, Gary, IN 46402" };
+    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", ...many });
+    const s = (await nextStep("Send a copy to the other side")).short;
+    assert.ok(s.length <= 260, `${s.length} characters`);
+    assert.match(s, /lists (Acme Credit LLC; Bea Long-Name Collections Agency and Carlos Example|the 3 people you listed)\.$/);
+    await inject(p, "respond", { svc1Name: "", svc1Address: "" });
+    assert.match((await nextStep("Send a copy to the other side")).short, /The Certificate of Service on your form says who, how and when\.$/);
+  });
+});

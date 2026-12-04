@@ -329,6 +329,8 @@ function renderSummary(rerender = false) {
     goFix(b.dataset.fix, where, where === "vals" ? +b.dataset.nth : [...app.querySelectorAll(`ul.flags [data-fix="${b.dataset.fix}"]`)].indexOf(b));
   });
   app.querySelectorAll("[data-ics]").forEach(b => b.onclick = () => downloadIcs(b.dataset.ics));
+  const save = document.getElementById("saveSteps");
+  if (save) save.onclick = () => saveSteps(save);
   document.getElementById("toQuestions").onclick = () => { if (!okToDropInline()) return; returnToSummary = false; cur = visible().length - 1; mode = "step"; render(); };
   document.getElementById("changeForm").onclick = () => { if (okToDropInline()) chooseOtherForm(); };
   document.getElementById("restart").onclick = () => {

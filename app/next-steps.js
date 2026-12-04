@@ -304,7 +304,7 @@ function nextSteps(key, a) {
     links: [SOURCES.serviceFaq, SOURCES.feeFaq, ...(mayEfile ? [SOURCES.efileGuide, SOURCES.tr86] : [])] });
   else out.push({
     title: "Send a copy to the other side",
-    short: "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case. The Certificate of Service on your form says who, how and when.",
+    short: `Indiana Legal Help says you must give a copy of every form you file to everyone else in the case. ${servedLine(a)}`,
     body: `Indiana Legal Help's instructions say you are required to give a copy of every form you file to every other person involved in the case. They list three ways: First Class U.S. mail, Hand Delivery (paying a sheriff or private company to deliver them), and Indiana's E-Filing System, but under First Class U.S. mail they describe certified mail: paying to have the clerk send the forms by certified mail. Indiana Legal Help's Service FAQ lists these as two different ways: mail, \"placing them in an envelope, with enough stamps,\" and certified mail sent by the clerk, along with sheriff service and a private process server. Its first step is to call the clerk or court where you are filing and ask what your service options are and what each one costs. The Certificate of Service on your form lists who you're sending a copy to, how and when.${mayEfile ? " If you e-file, the E-Filing User Guide says that when you e-file, you must serve electronically any party or attorney who has a service contact listed in the case or on the Public Service List, and that self-represented litigants who haven't attached themselves as a service contact must be served conventionally." : ""}`,
     links: [key === "continuance" ? SOURCES.contInstructions : SOURCES.answerInstructions, SOURCES.serviceFaq, ...(mayEfile ? [SOURCES.efileGuide] : [])] });
 
@@ -432,10 +432,89 @@ function downloadIcs(day) {
 }
 
 // Each step is one plain line. A long one keeps its full text and sources, word for word, behind "More, with sources".
+// Who the Certificate of Service lists, how and when, from the person's own answers (first-time user review: the step
+// said only "who, how and when", though the names and addresses were already given). Shorter when it's long: names
+// only, then how many.
+function servedLine(a) {
+  const how = v => (SERVICE_METHODS.find(([k]) => k === v) || [, v])[1];
+  const people = Array.from({ length: recipientCount(a) }, (_, i) => i + 1).filter(i => !empty(a[`svc${i}Name`])).map(i => ({
+    name: a[`svc${i}Name`].trim(), address: String(a[`svc${i}Address`] || "").trim(), method: a[`svc${i}Method`] ? how(a[`svc${i}Method`]) : "", date: isDay(a[`svc${i}Date`]) ? formDate(a[`svc${i}Date`]) : "" }));
+  if (!people.length) return "The Certificate of Service on your form says who, how and when.";
+  const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("; ")} and ${xs[xs.length - 1]}`;
+  const full = and(people.map(x => [x.name, x.address, x.method && `by ${x.method}`, x.date && `on ${x.date}`].filter(Boolean).join(", ")));
+  const lead = "The Certificate of Service on your form lists ";
+  for (const list of [full, and(people.map(x => x.name)), `the ${people.length} people you listed`])
+    if (lead.length + list.length + 100 < 260) return `${lead}${list}.`;
+  return "The Certificate of Service on your form says who, how and when.";
+}
+
+// The steps as a PDF of their own, to keep or print (first-time user review: they couldn't be printed or saved, and the
+// page itself doesn't print). Never part of the court forms, and it says so. Made on this device, like the forms.
+async function stepsPdf(key, a) {
+  await loadScript(LIBS.pdfLib);
+  const { PDFDocument, StandardFonts } = PDFLib;
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const safe = makeSafe(font, () => {});
+  const W = 612, H = 792, M = 54, width = W - 2 * M;
+  let page = doc.addPage([W, H]), y = H - M;
+  const write = (text, f, size, after = 4) => {
+    const lines = [];
+    let cur = "";
+    for (let word of safe(text).replace(/\s+/g, " ").trim().split(" ")) {
+      // A word wider than the page, like a long web address, is broken where it reaches the edge.
+      while (f.widthOfTextAtSize(word, size) > width) {
+        let n = word.length;
+        while (n > 1 && f.widthOfTextAtSize(word.slice(0, n), size) > width) n--;
+        if (cur) { lines.push(cur); cur = ""; }
+        lines.push(word.slice(0, n)); word = word.slice(n);
+      }
+      const next = cur ? `${cur} ${word}` : word;
+      if (cur && f.widthOfTextAtSize(next, size) > width) { lines.push(cur); cur = word; } else cur = next;
+    }
+    if (cur) lines.push(cur);
+    for (const l of lines) {
+      if (y - size < M) { page = doc.addPage([W, H]); y = H - M; }
+      page.drawText(l, { x: M, y: y - size, size, font: f });
+      y -= size + 3;
+    }
+    y -= after;
+  };
+  const sit = SITUATIONS[key];
+  write(`What to do next: ${sit.title}`, bold, 16, 4);
+  write(`From the Indiana Court Form Helper, ${formDate(todayDay())}. This is not a court form: don't file it.`, font, 10, 14);
+  nextSteps(key, a).forEach((s, i) => {
+    write(`${i + 1}. ${s.title}`, bold, 12, 2);
+    write(s.short || s.body, font, 10, 4);
+    if (s.short) write(s.body, font, 10, 4);
+    if (s.links.length) write(`Sources: ${s.links.map(l => `${l.text} (${l.href})`).join("; ")}`, font, 8, 4);
+    y -= 8;
+  });
+  doc.setTitle(`What to do next: ${sit.title}`);
+  doc.setCreator("Indiana Court Form Helper");
+  return doc.save();
+}
+async function saveSteps(button) {
+  button.disabled = true;
+  try {
+    const url = URL.createObjectURL(new Blob([await stepsPdf(sitKey, visibleAnswers())], { type: "application/pdf" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = `What-to-do-next-${fileStem(SITUATIONS[sitKey].title)}.pdf`;
+    downloadAt = performance.now(); // shown in this tab on an iPhone: Back keeps the answers (BT110)
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    announce("Your next steps are downloading as a PDF. It isn't a court form: don't file it.");
+  } catch (e) {
+    console.error(e);
+    announce("We couldn't make the PDF of your next steps. They're still on this page.");
+  } finally { button.disabled = false; }
+}
+
 function nextStepsHtml(key, a) {
   const srcs = s => s.links.length ? `<p class="srcs">${s.links.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>` : "";
   return `
     <h2 class="sub">What to do next</h2>
+    <p class="stepsave"><button class="link" id="saveSteps">Save or print these steps (PDF)</button> <small>Not a court form: don't file it.</small></p>
     <ol class="steps">${nextSteps(key, a).map(s => `
       <li><strong>${esc(s.title)}</strong>
         <p>${esc(s.short || s.body)}</p>
