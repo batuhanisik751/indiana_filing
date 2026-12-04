@@ -24,6 +24,16 @@ const LINKS = {
   answerTopic: "https://indianalegalhelp.org/legal-topic/answer/",
 };
 
+// Facts the tool repeats from Indiana Legal Help that can change: the fees and the Help Desk's hours and focus. The
+// tool says when they were checked ("As of ..."). scripts/watch-sources.mjs checks every week that each `says` phrase
+// is still on its page; when one isn't, update the tool's wording, then `says` and `checked`.
+const QUOTED = {
+  fees: { href: "https://indianalegalhelp.org/filing-fee-frequently-asked-questions/", checked: "2026-12-04",
+    says: ["file a new case in civil court: $157", "sheriff service of process: $185"] },
+  helpDesk: { href: LINKS.helpDesk, checked: "2026-12-04",
+    says: ["open weekdays from 10am-2pm ET", "housing legal navigators", "Currently it focuses on housing legal issues like eviction"] },
+};
+
 // Words on the forms, as the official instructions define them under "Terms You May Need to Know" (or, for a form's
 // name, under "Forms Included in this Packet"). Quoted word for word, never reworded; a definition written for
 // someone being sued is quoted only as far as it fits anyone. `match` finds the word in the tool's own explanations:
@@ -67,11 +77,14 @@ const termSource = d => `<small class="src">Source: <a href="${d.src.href}" targ
 const termHtml = (g, key) => { const d = termDef(g, key); return `<strong>${esc(g.term)}:</strong> \u201c${esc(d.says)}\u201d ${termSource(d)}`; };
 
 // Official PDFs and which of their pages end up in the filled document.
-// Page numbers are 0-based pages of the original PDF.
+// Page numbers are 0-based pages of the original PDF. `ilh` is where Indiana Legal Help posts the form: `page` links to
+// `pdf`, and `pdf` is the same file as `source`. scripts/watch-sources.mjs checks both every week, so a revised form
+// gets noticed.
 const OFFICIAL = {
   answerPacket: {
     file: "answerPacket",
     source: "forms/answer-packet-CCA-GF-1225-6003-CCA-GF-0626-6008.pdf",
+    ilh: { page: LINKS.answerTopic, pdf: LINKS.answerInstructions },
     font: "Helvetica", maxSize: 11,
     // Pages 1-4 are instructions. Pages 5-6 = Appearance, 7-8 = Answer.
     docs: {
@@ -84,6 +97,7 @@ const OFFICIAL = {
   feeWaiverPacket: {
     file: "feeWaiverPacket",
     source: "forms/fee-waiver-packet-CCA-GF-0420-3012-3006-3007.pdf",
+    ilh: { page: LINKS.fileInPerson, pdf: "https://indianalegalhelp.org/wp-content/uploads/2023/08/GeneralFeeWaiver0420_FILLABLE-4.21.23.pdf" },
     font: "TimesRoman", maxSize: 12,
     removeButtons: ["Button8"], // a "Print" button that shouldn't be in a filed form
     docs: {
@@ -96,6 +110,7 @@ const OFFICIAL = {
   continuancePacket: {
     file: "continuancePacket",
     source: "forms/continuance-packet-CCA-GF-1219-3000-3002.pdf",
+    ilh: { page: LINKS.continuance, pdf: LINKS.continuanceInstructions },
     font: "Helvetica", maxSize: 11,
     // Pages 1-3 are instructions. 4-5 = Appearance, 6-7 = Verified Motion, 8-9 = Order.
     docs: {

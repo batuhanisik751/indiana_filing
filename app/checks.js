@@ -134,6 +134,8 @@ const BLANK_WHY = {
   agConfidential: ["The form treats this address as an alternative to your address, email, phone and fax, so this decides which ones print."],
   acceptEmail: ["Trial Rule 3.1 says the Appearance must state whether you will accept court papers by email.", "tr31"],
   monthlyHours: ["The Verified Motion for Fee Waiver works out wages as dollars per hour times hours per month."],
+  payPeriod: ["The Verified Motion for Fee Waiver counts wages per month, so the tool needs to know how often this pay is counted to work out the monthly wages. Until you answer, wages and Total Income stay blank."],
+  hoursPeriod: ["The Verified Motion for Fee Waiver asks for hours per month, and an hours-per-week number in its place would count about a quarter of the wages. Until you answer, wages and Total Income stay blank."],
   otherIncomeDesc: ["The Verified Motion for Fee Waiver says to describe other income."],
   bank: ["The Verified Motion for Fee Waiver asks how much you have in the bank."],
   otherCostsDesc: ["The Verified Motion for Fee Waiver says to describe other expenses."],
@@ -180,7 +182,7 @@ const CHECKS_HOW = [
   { title: "Your request", forms: ["continuance"],
     says: "That the time you need is days or weeks, not a date, and whether you've said when you spoke to the other party and whether they agreed, and a date for that talk that's in the future (items 4 and 6 of the Verified Motion for Continuance; item 6 says the talk already happened).", src: () => [CHECK_SRC.cont] },
   { title: "Amounts", forms: ["feewaiver"],
-    says: "Amounts that aren't numbers, unusually high ones ($100,000 or more, wages of $100 an hour or more, more than 744 hours a month), and income or expenses left out of this sworn form.", src: () => [CHECK_SRC.fw] },
+    says: "Amounts that aren't numbers, unusually high ones ($100,000 or more, wages of $100 an hour or more, including pay that works out to that, more than 168 hours a week or 744 hours a month), and income or expenses left out of this sworn form.", src: () => [CHECK_SRC.fw] },
   { title: "Certificate of Service", forms: CASE_FORMS_HOW,
     says: "Who got a copy, how and when; that how you sent it fits the form's printed wording and how you're filing; and a service date before the date you sign.", src: () => [RULES.tr5] },
   { title: "Email", forms: ["respond", "appearance", "continuance", "feewaiver"],
@@ -535,12 +537,17 @@ function runChecks() {
       if (a.related === "yes" && empty(a[`rel${i}Caption`]) && !empty(a[`rel${i}Number`]))
         flags.push({ level: "check", title: `Related case ${i} caption`, why: `You gave a case number for related case ${i} but no caption (case name), so the number prints next to a blank line.`, fix: `rel${i}Caption` });
     });
-    if (has("monthlyHours") && toNum(a.monthlyHours) > 744)
-      flags.push({ level: "check", title: "Hours worked per month", fix: "monthlyHours", why: "A month has at most 744 hours, and this number goes into the wages on this sworn form. Check it." });
-    vis.filter(s => s.type === "money" && s.id !== "hourlyRate" && validNum(s, a[s.id]) && toNum(a[s.id]) >= 100000).forEach(s =>
+    if (has("monthlyHours") && a.hoursPeriod === "week" && toNum(a.monthlyHours) > 168)
+      flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A week has at most 168 hours, and this number goes into the wages on this sworn form. Check it, and check that you meant hours per week." });
+    else if (has("monthlyHours") && a.hoursPeriod !== "week" && toNum(a.monthlyHours) > 744)
+      flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A month has at most 744 hours, and this number goes into the wages on this sworn form. Check it." });
+    vis.filter(s => s.type === "money" && s.id !== "hourlyRate" && s.id !== "payAmount" && validNum(s, a[s.id]) && toNum(a[s.id]) >= 100000).forEach(s =>
       flags.push({ level: "check", title: s.label, fix: s.id, why: `$${money(toNum(a[s.id]))} is unusually high for this sworn form. Check the number, including the decimal point.` }));
-    if (toNum(a.hourlyRate) >= 100)
+    if (!salaried(a) && toNum(a.hourlyRate) >= 100)
       flags.push({ level: "check", title: "Wages per hour", fix: "hourlyRate", why: `$${money(toNum(a.hourlyRate))} an hour is unusually high, and it goes on this sworn form. Check this number, including the decimal point.` });
+    // Pay that works out to $100 an hour or more is often a yearly amount entered as monthly, or a decimal point off.
+    if (has("payAmount") && !wagesWaitOn(a) && payRateCents(a) >= 10000)
+      flags.push({ level: "check", title: "Pay before taxes", fix: "payAmount", why: `$${money(toNum(a.payAmount))} ${PAY_PERIODS[a.payPeriod].per} for ${hoursPerMonth(a)} hours a month works out to $${money(payRateCents(a) / 100)} an hour, which is unusually high, and it goes on this sworn form. Check the amount, including the decimal point, and how often it's paid.` });
     // With kinds checked in the list, each checked kind with no amount has its own flag instead.
     if (!anyAmount(a, EARNED_IDS) && a.incomeKinds !== "none" && !kindsChosen(a, "incomeKinds"))
       flags.push({ level: "missing", title: "Income", why: "No income is entered for you or the people you support, so item 6 and Total Income stay blank on this sworn form. If there is none, choose \"None of these\" in the list of kinds of income, so the form shows $0.00.", fix: "incomeKinds" });
@@ -592,6 +599,7 @@ function runChecks() {
     if (handled.has(s.id) || (s.optional && !chosenKind(s, a))) return;
     if (empty(a[s.id])) flags.push({ level: "missing", title: s.label, fix: s.id, blank: true, ...(s.optional
       ? { why: s.id === "hourlyRate" ? "You said your household gets wages, but no hourly wage is entered, so wages aren't counted in Total Income on this sworn form. Enter the hourly wage, or uncheck Wages from work in the list of kinds of income."
+        : s.id === "payAmount" ? "You said your household gets wages, but no pay is entered, so wages aren't counted in Total Income on this sworn form. Enter the pay, or uncheck Wages from work in the list of kinds of income."
         : s.kind[0] === "incomeKinds" ? "You said your household gets this, but no amount is entered, so it isn't counted in Total Income on this sworn form. Enter the monthly amount, or uncheck it in the list of kinds of income."
         : "You said your household pays this, but no amount is entered, so it isn't counted in Total Expenses on this sworn form. Enter the monthly amount, or uncheck it in the list of expenses." }
       : blankWhy(s)) });

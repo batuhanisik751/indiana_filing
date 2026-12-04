@@ -148,8 +148,11 @@ const SOURCES = {
   garnishment: { href: "https://indianalegalhelp.org/legal-topic/wage-garnishment-reduction/", text: "Indiana Legal Help: Wage Garnishment Reduction" },
   efileSchedule: { href: "https://www.in.gov/courts/efiling/schedule/", text: "Which case types can be e-filed" },
 };
-// Indiana Legal Help's own description of its Help Desk.
-const HELP_DESK = "Indiana Legal Help says the Indiana Legal Help Desk is open weekdays from 10am to 2pm ET, with options to call, text, chat or email with housing legal navigators, and that it currently focuses on housing legal issues like eviction. You reach it through the chat bubble on any page of IndianaLegalHelp.org.";
+// Indiana Legal Help's own description of its Help Desk, dated because its hours and focus can change (QUOTED).
+const HELP_DESK = `As of ${formDate(QUOTED.helpDesk.checked)}, Indiana Legal Help says the Indiana Legal Help Desk is open weekdays from 10am to 2pm ET, with options to call, text, chat or email with housing legal navigators, and that it currently focuses on housing legal issues like eviction. You reach it through the chat bubble on any page of IndianaLegalHelp.org.`;
+
+// The fees are dated the same way (QUOTED).
+const FEES_AS_OF = formDate(QUOTED.fees.checked);
 
 function nextSteps(key, a) {
   // The filing method may not be chosen yet; then both ways are shown.
@@ -200,8 +203,8 @@ function nextSteps(key, a) {
     title: "File these with the forms that start your case",
     // The $157 is Indiana Legal Help's figure for a civil case. Small claims, eviction and other cases, and counties, have
     // their own fees, so it isn't given as the fee for every case (BT92).
-    short: "Indiana Legal Help says the fee to start a civil case is $157, or $185 with sheriff service, but fees differ by kind of case and county. This asks the judge to let you file without paying the fee up front, or to pay only part of it.",
-    body: "Indiana Legal Help says the fee to start a new civil case is $157, or $185 if you want the sheriff to serve the papers. Fees differ by kind of case and by county: small claims and eviction cases, for example, have fees of their own. The clerk's office can tell you the fee for your case. The Order is the judge's decision on your request: its instructions have you fill in only the top section and your name and address. If the request is granted, it lets the judge either let you file without paying fees and costs up front, or have you pay part of the filing fee to the clerk within 20 days. It also says the court will decide later whether any costs must be paid.",
+    short: `As of ${FEES_AS_OF}, Indiana Legal Help says the fee to start a civil case is $157, or $185 with sheriff service, but fees differ by kind of case and county: ask the clerk. This asks the judge to let you file without paying up front, or to pay only part of it.`,
+    body: `As of ${FEES_AS_OF}, Indiana Legal Help says the fee to start a new civil case is $157, or $185 if you want the sheriff to serve the papers. Fees differ by kind of case and by county: small claims and eviction cases, for example, have fees of their own. The clerk's office can tell you the fee for your case. The Order is the judge's decision on your request: its instructions have you fill in only the top section and your name and address. If the request is granted, it lets the judge either let you file without paying fees and costs up front, or have you pay part of the filing fee to the clerk within 20 days. It also says the court will decide later whether any costs must be paid.`,
     links: [SOURCES.feeFaq, SOURCES.feeWaiverInstructions, SOURCES.inPerson] });
 
   // 2. Signing.
@@ -280,7 +283,7 @@ function nextSteps(key, a) {
   if (key === "feewaiver") out.push({
     title: "Serving the other side",
     short: "The fee waiver forms say there is no other party to serve. For the forms that start your case, Indiana Legal Help says to ask the clerk or court about the options and what they cost.",
-    body: `The fee waiver forms themselves say there is no other party to serve. The forms that start your case are different: Indiana Legal Help's Service FAQ says that when a court case begins, it's important for both sides to know about it and receive official forms, which is called service of process. It says to call the clerk or court first and ask what your service options are and what each one costs. For when you know the person's address, it describes sheriff service, certified mail sent by the clerk, and a private process server, and it also covers what to do if you don't know the address. Indiana Legal Help says the fee to start a case with sheriff service is $185.${mayEfile ? " If you e-file, the E-Filing User Guide says to follow Trial Rule 86(B)(2) when serving a filing that starts a case. That rule says you also file completed summonses designating the manner of service, and that you are responsible for service of process, except that when fees and court costs are waived and the clerk has received the required notice that you are entitled to the waiver, the clerk serves the complaint and summonses." : ""}`,
+    body: `The fee waiver forms themselves say there is no other party to serve. The forms that start your case are different: Indiana Legal Help's Service FAQ says that when a court case begins, it's important for both sides to know about it and receive official forms, which is called service of process. It says to call the clerk or court first and ask what your service options are and what each one costs. For when you know the person's address, it describes sheriff service, certified mail sent by the clerk, and a private process server, and it also covers what to do if you don't know the address. As of ${FEES_AS_OF}, Indiana Legal Help says the fee to start a case with sheriff service is $185.${mayEfile ? " If you e-file, the E-Filing User Guide says to follow Trial Rule 86(B)(2) when serving a filing that starts a case. That rule says you also file completed summonses designating the manner of service, and that you are responsible for service of process, except that when fees and court costs are waived and the clerk has received the required notice that you are entitled to the waiver, the clerk serves the complaint and summonses." : ""}`,
     links: [SOURCES.serviceFaq, SOURCES.feeFaq, ...(mayEfile ? [SOURCES.efileGuide, SOURCES.tr86] : [])] });
   else out.push({
     title: "Send a copy to the other side",

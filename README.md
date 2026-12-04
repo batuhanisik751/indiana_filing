@@ -58,6 +58,21 @@ The blank forms the tool fills are in [`forms/`](forms/), unchanged from Indiana
 
 These copies were downloaded on November 2, 2026. Indiana Legal Help may post newer versions, so check the official source before filing.
 
+### Keeping up with Indiana Legal Help
+
+The forms are stored in the tool, so the tool works offline and never sends anything anywhere. That also means a revised form, or a changed fact the tool repeats, would go unnoticed. So `scripts/watch-sources.mjs` checks them against Indiana Legal Help's site:
+
+- each stored form is still linked from its Indiana Legal Help page, and the file there is byte for byte the same as the one in `forms/`;
+- each fact the tool repeats, listed in `QUOTED` in `app/official-forms.js` (the filing fees, and the Help Desk's hours and housing focus), is still said on its page.
+
+GitHub Actions runs it every Monday (`.github/workflows/watch-sources.yml`). A failed run is emailed to whoever last changed that workflow's schedule, and its log says what changed. To run it by hand, from the repo root:
+
+```bash
+node scripts/watch-sources.mjs
+```
+
+The tool says when the fees and the Help Desk description were checked ("As of 12/04/2026, Indiana Legal Help says..."). When the watch reports a change, update the tool's wording, then that fact's `says` phrases and `checked` date in `QUOTED`. The footer in `form-builder-mvp.html` repeats the Help Desk's date by hand, because it has to show even when the scripts don't load; a test fails if it doesn't match `QUOTED`. For a revised form, see [forms/README.md](forms/README.md#updating-a-form).
+
 ### Forms for other case types
 
 `forms/` also holds official forms for five other case types. The tool doesn't fill these yet. Each folder's README lists every file, its form numbers and where it came from.

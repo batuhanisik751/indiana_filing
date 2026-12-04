@@ -16,11 +16,12 @@ Indiana Legal Help offers two Appearance forms for people without a lawyer. The 
 
 ## Updating a form
 
-When Indiana Legal Help publishes a new version:
+When Indiana Legal Help publishes a new version (the weekly `scripts/watch-sources.mjs` run says so):
 
 1. Replace the PDF here (keep the file name, or update `FILES` in `scripts/build-form-data.mjs` and `file` in the app).
 2. Check that the field names haven't changed. The app's `OFFICIAL` section lists every field name it fills.
 3. Run `node scripts/build-form-data.mjs` from the repo root to regenerate the files in `forms/data/`.
+4. Update `ilh` for that packet in `app/official-forms.js` to the new file's address, and run `node scripts/watch-sources.mjs` to confirm it matches.
 
 ## Forms for other case types
 

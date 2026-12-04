@@ -83,7 +83,7 @@ export const VALUES = {
   acp: "no", address: "1 Main St, Fort Wayne, IN 46802", email: "pat@example.com", phone: "260-555-0100", fax: "",
   receiveAt: "Choice1", related: "no", localRule: "none", admitted: "1, 2", denied: "3", notEnough: "", defenses: "I paid this debt in full.",
   fileMethod: "paper", agConfidential: "no", acceptEmail: "no", fwCourtType: "CIRCUIT", otherPerson: "Acme Credit LLC",
-  adults: "None", children: "None", supported: "None", hourlyRate: "12.50", monthlyHours: "80", bank: "0",
+  adults: "None", children: "None", supported: "None", hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "80", bank: "0",
   role: "other", otherParty: "Acme Credit LLC", otherPartyAddress: "2 Oak St, Fort Wayne, IN 46802", reason: "I have surgery that day.",
   timeNeeded: "2 weeks", otherAgreed: "Choice1", svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802",
   svc1Method: "First Class U.S. mail", svcMore1: "no",

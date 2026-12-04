@@ -4,7 +4,7 @@
 const CASE_IDS = /^(county|courtType|courtTypeOther|caseNumber|caseTypeLetters|courtDate|plaintiff|hearingDate|role|otherParty|otherPartyAddress|related|relatedNumbers|rel\d\w+|svc\dName|svc\dAddress|fwCourtType|otherPerson|fwCaseType)$/;
 const PROGRAM_IDS = /^(acp|acpAddress|agConfidential)$/;
 const PARAGRAPH_IDS = /^(admitted|denied|notEnough)$/;
-const MONEY_IDS = new Set(["hourlyRate", "monthlyHours", "otherIncomeDesc", "otherCostsDesc", ...INCOME.map(x => x[0]), ...EXPENSES.map(x => x[0])]);
+const MONEY_IDS = new Set(["hourlyRate", "payType", "payPeriod", "payAmount", "hoursPeriod", "monthlyHours", "otherIncomeDesc", "otherCostsDesc", ...INCOME.map(x => x[0]), ...EXPENSES.map(x => x[0])]);
 function unsureAdvice(step) {
   const id = step.id;
   if (PROGRAM_IDS.test(id)) return "The Attorney General's office says to email confidential@atg.in.gov to learn more about the Address Confidentiality Program.";
@@ -17,7 +17,7 @@ function unsureAdvice(step) {
   if (id === "acceptEmail") return "The official instructions say to check this box only if you want the court to communicate with you only by email and you can check your email every day.";
   if (id === "adults" || id === "children" || id === "supported") return "List their names, or type None if there's no one.";
   if (id === "bank") return "Check your bank statements, or get free legal help.";
-  if (id === "hourlyRate" || id === "monthlyHours") return "Check your pay stubs, or get free legal help.";
+  if (["hourlyRate", "payType", "payPeriod", "payAmount", "hoursPeriod", "monthlyHours"].includes(id)) return "Check your pay stubs, or get free legal help.";
   if (INCOME.some(x => x[0] === id) || id === "otherIncomeDesc") return "Check your benefit letters or statements, or get free legal help.";
   if (EXPENSES.some(x => x[0] === id) || id === "otherCostsDesc") return "Check your bills or statements, or get free legal help.";
   if (MONEY_IDS.has(id)) return "Check your records, like pay stubs and bills, or get free legal help.";

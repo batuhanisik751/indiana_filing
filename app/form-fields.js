@@ -119,12 +119,21 @@ function signatureFields(a, key) {
     noteStep: "name" }]; // a signature too long or too small is the name's length: its flag's Fix opens the name (BT100)
 }
 
+// Hours per month, as the form wants them. Hours per week become a month's at 52 weeks over 12 months, to the nearest
+// whole hour. Until per week or per month is chosen, the hours can't be read, so they're 0.
+const hoursPerMonth = a => a.hoursPeriod === "week" ? Math.round(toNum(a.monthlyHours) * 52 / 12) : a.hoursPeriod === "month" ? toNum(a.monthlyHours) : 0;
+// Cents per hour. By the hour, as typed. A salary or pay by the job: a month's pay divided by the hours per month, to the
+// cent, so the printed wages are exactly the printed rate times the printed hours.
+const payRateCents = a => !salaried(a) ? Math.round(amountOf(a.hourlyRate) * 100)
+  : PAY_PERIODS[a.payPeriod] && hoursPerMonth(a) > 0 ? Math.round(amountOf(a.payAmount) * PAY_PERIODS[a.payPeriod].perMonth * 100 / hoursPerMonth(a)) : 0;
+// What the wages are still waiting for, in the order it's asked, or "" once they can be worked out.
+const wagesWaitOn = a => salaried(a) && !PAY_PERIODS[a.payPeriod] ? "payPeriod" : empty(a.hoursPeriod) ? "hoursPeriod" : !isNum(a.monthlyHours) ? "monthlyHours" : "";
 // To the cent, half a cent up, so the total matches adding up the printed lines.
-const wages = a => Math.round(Math.round(amountOf(a.hourlyRate) * 100) * toNum(a.monthlyHours)) / 100;
+const wages = a => wagesWaitOn(a) ? 0 : Math.round(payRateCents(a) * hoursPerMonth(a)) / 100;
 const incomeTotal = a => wages(a) + INCOME.reduce((s, [k]) => s + amountOf(a[k]), 0);
 const expenseTotal = a => EXPENSES.reduce((s, [k]) => s + amountOf(a[k]), 0);
-const INCOME_IDS = ["hourlyRate", "monthlyHours", ...INCOME.map(x => x[0])], EXPENSE_IDS = EXPENSES.map(x => x[0]);
-const EARNED_IDS = ["hourlyRate", ...INCOME.map(x => x[0])];
+const INCOME_IDS = ["hourlyRate", "payAmount", "monthlyHours", ...INCOME.map(x => x[0])], EXPENSE_IDS = EXPENSES.map(x => x[0]);
+const EARNED_IDS = ["hourlyRate", "payAmount", ...INCOME.map(x => x[0])];
 const anyAmount = (a, ids) => ids.some(k => !empty(a[k]) && AMOUNT_RE.test(cleanNum(a[k])));
 // A sworn total can't be worked out while part of it is marked "I'm not sure", so it stays blank on the form.
 const anyMarked = (a, ids) => ids.some(k => Object.hasOwn(a, k) && unsure[k] && empty(a[k]));
@@ -208,21 +217,34 @@ function feeWaiverFields(a) {
     f(FORM.fwMotion, "4. Under 18 and live with me", empty(a.children) ? "Left blank" : a.children, "children", [{ t: "text", name: "ChildrenInHome", value: a.children }]),
     f(FORM.fwMotion, "5. I financially support", empty(a.supported) ? "Left blank" : a.supported, "supported", [{ t: "text", name: "FinancialSupport", value: a.supported }]),
   );
-  const hasWages = amountOf(a.hourlyRate) > 0;
+  // Wages are entered either per hour or as pay (salary or by the job); hidden answers aren't in `a`.
+  const hasWages = salaried(a) ? amountOf(a.payAmount) > 0 : amountOf(a.hourlyRate) > 0;
+  const waitOn = hasWages ? wagesWaitOn(a) : "";
+  const weekly = a.hoursPeriod === "week" && isNum(a.monthlyHours);
+  const hoursRead = a.hoursPeriod === "month" || empty(a.monthlyHours);
   out.push(
-    f(FORM.fwMotion, "Wages per hour", isAmount(a.hourlyRate) ? `$${amountOrBlank(a.hourlyRate)}` : "Left blank", "hourlyRate",
-      [{ t: "text", name: "HourlyRate", value: moneyOrBlank(a.hourlyRate) }]),
-    ...(hasWages ? [f(FORM.fwMotion, "Hours per month", a.monthlyHours, "monthlyHours",
-      [{ t: "text", name: "MonthlyHours", value: isNum(a.monthlyHours) ? String(toNum(a.monthlyHours)) : "" }])] : []),
-    { from: ["hourlyRate", "monthlyHours"], ...f(FORM.fwMotion, "Wages per month (worked out for you)", hasWages && isNum(a.monthlyHours) ? `$${money(wages(a))}` : "Left blank", hasWages ? "monthlyHours" : "hourlyRate",
-      [{ t: "text", name: "MonthlyIncome", value: hasWages && isNum(a.monthlyHours) ? money(wages(a)) : "" }]) },
+    salaried(a)
+      // Worked out from the pay and the hours, so it can't be changed on the form itself, only through those questions.
+      ? { from: ["payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per hour (worked out from your pay)",
+          hasWages && !waitOn ? `$${money(payRateCents(a) / 100)}` : "Left blank", hasWages ? waitOn || "payAmount" : "payAmount",
+          [{ t: "text", name: "HourlyRate", value: hasWages && !waitOn ? money(payRateCents(a) / 100) : "" }]) }
+      : f(FORM.fwMotion, "Wages per hour", isAmount(a.hourlyRate) ? `$${amountOrBlank(a.hourlyRate)}` : "Left blank", "hourlyRate",
+          [{ t: "text", name: "HourlyRate", value: moneyOrBlank(a.hourlyRate) }]),
+    // Per week, the form gets the month's hours, worked out, so the row can't be changed on the form itself either.
+    ...(hasWages ? [weekly
+      ? { from: ["hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Hours per month (worked out from hours per week)", `${hoursPerMonth(a)} (${toNum(a.monthlyHours)} a week)`, "monthlyHours",
+          [{ t: "text", name: "MonthlyHours", value: String(hoursPerMonth(a)) }]) }
+      : f(FORM.fwMotion, "Hours per month", hoursRead ? a.monthlyHours : "Left blank until you say whether the hours are per week or per month", hoursRead ? "monthlyHours" : "hoursPeriod",
+          [{ t: "text", name: "MonthlyHours", value: a.hoursPeriod === "month" && isNum(a.monthlyHours) ? String(toNum(a.monthlyHours)) : "" }])] : []),
+    { from: ["hourlyRate", "payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per month (worked out for you)", hasWages && !waitOn ? `$${money(wages(a))}` : "Left blank", hasWages ? waitOn || "monthlyHours" : salaried(a) ? "payAmount" : "hourlyRate",
+      [{ t: "text", name: "MonthlyIncome", value: hasWages && !waitOn ? money(wages(a)) : "" }]) },
     ...INCOME.map(([k, label, , name]) => amountRow(FORM.fwMotion, label, k, a, name)),
   );
   if (toNum(a.otherIncome) > 0) out.push(f(FORM.fwMotion, "Other income description", a.otherIncomeDesc, "otherIncomeDesc",
     [{ t: "text", name: "DescriptionOtherIncome", value: a.otherIncomeDesc }]));
   out.push(
     totalRow(FORM.fwMotion, "6. and Total Income (added up for you)", incomeTotal(a), INCOME_IDS, a, ["TotalIncome", "HouseholdIncome"], a.incomeKinds === "none" ? "" : "Left blank (no income entered)",
-      toNum(a.hourlyRate) > 0 && empty(a.monthlyHours) ? "Left blank until you enter your hours per month" : "", "monthlyHours"),
+      waitOn && !(waitOn === "monthlyHours" && !empty(a.monthlyHours)) ? "Left blank until you enter your hours worked" : "", waitOn),
     f(FORM.fwMotion, "7. Money in the bank", isAmount(a.bank) ? `$${amountOrBlank(a.bank)}` : "", "bank", [{ t: "text", name: "BankAccount", value: amountOrBlank(a.bank) }]),
     ...EXPENSES.map(([k, label, name]) => amountRow(FORM.fwMotion, label, k, a, name)),
   );

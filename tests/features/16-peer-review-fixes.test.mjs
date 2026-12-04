@@ -457,6 +457,8 @@ describe("Fix 7B: the fee waiver asks which kinds of income and expenses apply, 
   test("only the checked kinds of income are asked", async () => {
     await reset(p); await pick(p, "feewaiver"); await walk(p, "incomeKinds");
     await answer(p, "wages,ssi");
+    assert.equal(await step(p), "payType", "how wages are paid comes first");
+    await p.click("#next");
     assert.equal(await step(p), "hourlyRate");
     assert.deepEqual(await shownOf(INCOME), ["hourlyRate", "ssi"]);
   });

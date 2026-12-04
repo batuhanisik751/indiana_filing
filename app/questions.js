@@ -116,6 +116,8 @@ const answerSteps = sec => [
     q: "Which paragraphs don't you have enough information to agree or disagree with?",
     help: "List the numbers, like \"5, 6\". The form says the plaintiff will still have to prove these." },
   { id: "defenses", sec, type: "textarea", label: "Your defenses", optional: true,
+    // Not "Optional.": that reads as "skip it", and the instructions say a defense not listed now may be lost.
+    need: "Important: the Answer instructions say that if you do not list your defenses now, you may lose your right to use them later in the case. If you have none, type None.",
     q: "What defenses do you believe you have?",
     help: "A defense is a legal reason why you should win or owe less money. The form asks you to write each defense in one short sentence and give the facts that support it, and its instructions warn that you may lose the right to use a defense later if you don't list it now. This tool can't tell you which defenses apply to you.",
     link: { href: LINKS.answerInstructions, text: "The form points you to the list of defenses in the \"Terms You May Need to Know\" section, on page 3 of Indiana Legal Help's Answer instructions" } },
@@ -251,19 +253,48 @@ const INCOME = [
 // is asked, as before. "None of these" swears to $0.00, so that total prints. kind ties an amount to its list.
 const listed = (v, key) => empty(v) || String(v).split(",").includes(key);
 const chosenKind = (s, a) => !!s.kind && !empty(a[s.kind[0]]) && String(a[s.kind[0]]).split(",").includes(s.kind[1]);
+// How wages are paid (payType): blank is by the hour, as the form itself asks. PAY_PERIODS turn pay into a month's pay.
+const salaried = a => a.payType === "salary" || a.payType === "job";
+const PAY_PERIODS = {
+  year: { pick: "Per year", per: "per year", perMonth: 1 / 12 },
+  month: { pick: "Per month", per: "per month", perMonth: 1 },
+  twoWeeks: { pick: "Every two weeks", per: "every two weeks", perMonth: 26 / 12 },
+  week: { pick: "Per week", per: "per week", perMonth: 52 / 12 },
+};
+const payEntered = a => salaried(a) ? toNum(a.payAmount) > 0 : toNum(a.hourlyRate) > 0;
 const fwIncomeSteps = sec => [
   { id: "incomeKinds", sec, type: "checks", label: "Kinds of income", optional: true,
     q: "Which kinds of income does your household get each month?",
     help: "Choose every one that applies, for you and the people you financially support. The next questions ask the amount for each one you choose.",
     need: "If you skip this, you'll be asked about every kind of income.",
     options: [["wages", "Wages from work"], ...INCOME.map(([id, label]) => [id, label]), ["none", "None of these"]] },
-  { id: "hourlyRate", sec, type: "money", label: "Wages per hour", optional: true, kind: ["incomeKinds", "wages"], showIf: a => listed(a.incomeKinds, "wages"),
+  // The form only has wages per hour times hours per month. Someone paid a salary or by the job gives their pay and how
+  // often they get it, and the hourly figure is worked out from it (see payRateCents in form-fields.js).
+  { id: "payType", sec, type: "choice", label: "How wages are paid", optional: true, showIf: a => listed(a.incomeKinds, "wages"),
+    q: "How are the wages paid?",
+    help: "The form lists wages as dollars per hour times hours per month. If the pay isn't by the hour, the next questions ask for the pay and the hours, and the hourly amount is worked out for you.",
+    need: "If you skip this, you'll be asked for the pay per hour.",
+    options: [["hourly", "By the hour"], ["salary", "A salary"], ["job", "By the job, piece or commission"]] },
+  { id: "hourlyRate", sec, type: "money", label: "Wages per hour", optional: true, kind: ["incomeKinds", "wages"], showIf: a => listed(a.incomeKinds, "wages") && !salaried(a),
     q: "If wages are earned, how much is paid per hour?",
     help: `The form lists wages as dollars per hour times hours per month. ${incomeHelp}` },
-  { id: "monthlyHours", sec, type: "number", label: "Hours worked per month",
-    showIf: a => listed(a.incomeKinds, "wages") && toNum(a.hourlyRate) > 0,
-    q: "About how many hours are worked per month?",
-    help: "We multiply this by the hourly wage to fill in the monthly wages on the form." },
+  { id: "payPeriod", sec, type: "choice", label: "How often the pay is counted", showIf: a => listed(a.incomeKinds, "wages") && salaried(a),
+    q: "Which amount of pay do you know?",
+    help: "Pick the one that matches your pay stub or job offer. The next question asks for that amount, and it is changed into a monthly amount for the form.",
+    options: Object.entries(PAY_PERIODS).map(([k, p]) => [k, p.pick]) },
+  { id: "payAmount", sec, type: "money", label: "Pay before taxes", optional: true, kind: ["incomeKinds", "wages"], showIf: a => listed(a.incomeKinds, "wages") && salaried(a),
+    q: a => `How much is paid ${PAY_PERIODS[a.payPeriod]?.per || "in each pay period"}, before taxes?`,
+    help: `The form asks for wages before anything is taken out, so use the amount before taxes. ${incomeHelp}` },
+  { id: "hoursPeriod", sec, type: "choice", label: "Hours counted per week or per month", showIf: a => listed(a.incomeKinds, "wages") && payEntered(a),
+    q: "Do you know the hours worked per week or per month?",
+    help: "The form asks for hours per month. Many people know their hours per week instead. Pick the one you know, and a weekly number is changed into a monthly one for you (52 weeks divided by 12 months, to the nearest hour).",
+    options: [["week", "Per week"], ["month", "Per month"]] },
+  // Holds the hours as typed: per week or per month, as hoursPeriod says (hoursPerMonth in form-fields.js). The id is
+  // from when the form only asked per month, kept so saved answers still load.
+  { id: "monthlyHours", sec, type: "number", label: "Hours worked",
+    showIf: a => listed(a.incomeKinds, "wages") && payEntered(a),
+    q: a => a.hoursPeriod === "week" ? "About how many hours are worked per week?" : "About how many hours are worked per month?",
+    help: "We multiply the hourly wage by the hours per month to fill in the monthly wages on the form." },
   ...INCOME.map(([id, label, q]) => ({ id, sec, type: "money", label: `${label} per month`, optional: true, kind: ["incomeKinds", id], showIf: a => listed(a.incomeKinds, id), q, help: incomeHelp })),
   { id: "otherIncomeDesc", sec, type: "textarea", short: true, label: "Description of other income",
     showIf: a => listed(a.incomeKinds, "otherIncome") && toNum(a.otherIncome) > 0,

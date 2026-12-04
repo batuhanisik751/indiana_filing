@@ -100,8 +100,8 @@ describe("PT6: How this tool checks your answers", () => {
     const flagged = async over => { await inject(p, "feewaiver", { incomeKinds: "wages,other", ...over }); return p.evaluate(() => runChecks().map(f => f.title)); };
     assert.ok((await flagged({ hourlyRate: "100" })).includes("Wages per hour"));
     assert.ok(!(await flagged({ hourlyRate: "99.99" })).includes("Wages per hour"));
-    assert.ok((await flagged({ monthlyHours: "745" })).includes("Hours worked per month"));
-    assert.ok(!(await flagged({ monthlyHours: "744" })).includes("Hours worked per month"));
+    assert.ok((await flagged({ monthlyHours: "745" })).includes("Hours worked"));
+    assert.ok(!(await flagged({ monthlyHours: "744" })).includes("Hours worked"));
   });
   test("edge: it opens only when tapped or clicked, and its links open in a new tab", async () => {
     await inject(p, "respond");

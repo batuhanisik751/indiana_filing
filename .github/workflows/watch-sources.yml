@@ -1,0 +1,20 @@
+# Every Monday, checks that the official forms in forms/ and the facts the tool repeats from Indiana Legal Help (fees,
+# the Help Desk's hours and focus) still match Indiana Legal Help's site. A failed run means something there changed:
+# its log says what. GitHub emails a failed scheduled run to whoever last changed this file's schedule.
+name: Watch Indiana Legal Help
+on:
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/watch-sources.mjs
