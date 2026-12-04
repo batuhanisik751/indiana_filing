@@ -55,7 +55,7 @@ describe("Next steps", () => {
   test("edge: for other civil cases it claims no more than the rules it cites", async () => {
     await inject(p, "appearance", { caseNumber: "02D01-2611-CC-001234" });
     const s = await stepNamed("Go to every court date");
-    assert.match(s.line, /The court rules this tool cites don't name missing a hearing for your kind of case\. More has what they do say\./);
+    assert.match(s.line, /The court rules this tool cites don't say what happens if you miss a hearing in your kind of case\. More has what they do say\./);
     assert.match(s.body, /Trial Rule 55 .* doesn't name missing a hearing specifically/);
   });
   test("edge: in every situation, nothing says losing is automatic, and every line names its source or is about your own answers", async () => {

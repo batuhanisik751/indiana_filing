@@ -4,7 +4,9 @@
    ===================================================================== */
 const SIGN_HELP = {
   court: "This date is printed next to the signature lines. Indiana Legal Help says forms must be signed before they are filed.",
-  feewaiver: "This date is printed next to the signature line. If you file on paper, the official instructions say to sign after you print the form.",
+  feewaiver: "This date is printed next to the signature line. If you file on paper, the official instructions say to sign after you print the form. You sign the Verified Motion for Fee Waiver under oath: it ends, \"I affirm under penalties for perjury that the foregoing representations and statements are true.\" Indiana Legal Help's instructions define perjury as \"when a person makes a false statement under oath in the things they say in case documents or when they testify in court, when they know the statement is false or they don't believe the statement is true.\"",
+  // The Verified Motion for Continuance is signed under oath too (first-time user review: nothing said so).
+  continuance: "This date is printed next to the signature lines. Indiana Legal Help says forms must be signed before they are filed. You sign the Verified Motion for Continuance under oath: it ends, \"I affirm under penalties for perjury that the statements above are true.\" Indiana Legal Help's instructions define perjury as \"when a person makes a false statement under oath in the things they say in case documents or when they testify in court, when they know the statement is false or they don't believe the statement is true.\"",
 };
 // What to have ready before the first question: the thing, what the official papers say about it, and where they
 // say it (a page of the official instructions, or the line of the form that asks for it). Shown on each form's first question.
@@ -96,7 +98,7 @@ const SITUATIONS = {
       ["The case numbers of any related cases", "The instructions give an example: in an eviction case, a separate case about damages owed. Skip this if there are none.", READY_SRC.cont(3)],
     ],
     sections: ["Your case", "About you", "How the court reaches you", "Your request", "Sending a copy", "Signing"],
-    steps: () => [...contCaseSteps(0), ...youSteps(1), ...contactSteps(2, contRelatedHelp, contRelatedMore), ...contRequestSteps(3), ...serviceSteps(4, contServiceHelp, { href: LINKS.continuanceInstructions, text: "Read the full definitions (page 3 of the continuance instructions)" }), ...signSteps(5, SIGN_HELP.court)],
+    steps: () => [...contCaseSteps(0), ...youSteps(1), ...contactSteps(2, contRelatedHelp, contRelatedMore), ...contRequestSteps(3), ...serviceSteps(4, contServiceHelp, { href: LINKS.continuanceInstructions, text: "Read the full definitions (page 3 of the continuance instructions)" }), ...signSteps(5, SIGN_HELP.continuance)],
     official: { packet: "continuancePacket", docs: ["appearance", "motion", "order"], page: LINKS.continuance },
     formNumbers: { [FORM.appearance]: "CCA-GF-1219-3000" },
     fields: a => [...contCaptionFields(a), ...contAppearanceFields(a), ...contMotionFields(a), ...contServiceFields(a), ...contOrderFields(a), ...signatureFields(a, "continuance")],

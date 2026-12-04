@@ -152,3 +152,93 @@ describe("\"What fits\" screens: a short plain lead, the choices next, and the s
     assert.equal(await p.textContent("#qhelp"), "Look at the title near the top of the first page of each paper. A Complaint may come with a Summons, so if the first page says Summons, look at the next paper.");
   });
 });
+
+describe("Defenses: the Answer instructions' own examples, word for word, on the question", () => {
+  // The list was only in an outside PDF, so a first-time user would likely type None or something vague.
+  test("More on the defenses question has the instructions' definition and all seven examples, quoted, never suggested", async () => {
+    await reset(p); await pick(p, "respond"); await walk(p, "defenses");
+    assert.match(await p.textContent("#qhelp"), /The instructions give common examples, under More, and for some of them say you may want to speak with a lawyer\. This tool can't tell you which defenses apply to you\./);
+    const more = p.locator("#qmore");
+    assert.match(await more.locator("p").textContent(), /^The Answer instructions define defenses as “legal reasons why you should win the case or face reduced damages, even if some of the things the Plaintiff says in the Complaint are true,” and say: “Common examples of defenses include:”$/);
+    const items = await more.locator("li").allTextContents();
+    assert.equal(items.length, 7);
+    assert.deepEqual(items.map(x => x.match(/^“([^:]+):/)[1]), ["The Plaintiff waited too long", "It’s the Plaintiff’s fault too", "No legal claim", "You already settled", "Wrong Court", "You were tricked into the agreement (Fraud)", "Unreasonable delay (Laches)"]);
+    assert.ok(items.every(x => x.startsWith("“") && x.endsWith("”")), "each is a quote");
+  });
+  test("edge: each example is on page 3 of the Answer instructions, word for word", async () => {
+    const missing = await p.evaluate(async () => {
+      await loadPreviewTools(); await loadPdfTools(OFFICIAL.answerPacket.file);
+      const doc = await whereDoc(OFFICIAL.answerPacket.file);
+      const flat = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9]/gi, "").toLowerCase();
+      // In the Laches example the PDF maps its joined letters to other characters ("PlainHff", "forgoOen"); the page shows
+      // "Plaintiff" and "forgotten", as elsewhere in the same file.
+      const page = flat((await (await doc.getPage(3)).getTextContent()).items.map(x => x.str).join(" ").replace(/PlainHff/g, "Plaintiff").replace(/forgoOen/g, "forgotten"));
+      return SITUATIONS.respond.steps().find(s => s.id === "defenses").more.slice(1).map(x => x.replace(/^“|”$/g, "")).filter(x => !page.includes(flat(x)));
+    });
+    assert.deepEqual(missing, []);
+  });
+});
+
+describe("Signing under oath, said where the signing date is asked", () => {
+  // The Verified Motions end "I affirm under penalties for perjury...", but no question said so.
+  const signHelp = async form => { await reset(p); await pick(p, form); await walk(p, "signDate"); return p.textContent("#qhelp"); };
+  const PERJURY = "Indiana Legal Help's instructions define perjury as \"when a person makes a false statement under oath in the things they say in case documents or when they testify in court, when they know the statement is false or they don't believe the statement is true.\"";
+  test("the fee waiver and the continuance quote their oath and the instructions' definition of perjury", async () => {
+    assert.ok((await signHelp("feewaiver")).endsWith(`You sign the Verified Motion for Fee Waiver under oath: it ends, "I affirm under penalties for perjury that the foregoing representations and statements are true." ${PERJURY}`));
+    assert.ok((await signHelp("continuance")).endsWith(`You sign the Verified Motion for Continuance under oath: it ends, "I affirm under penalties for perjury that the statements above are true." ${PERJURY}`));
+  });
+  test("edge: the Answer and the Appearance alone, which have no oath, don't say so", async () => {
+    for (const form of ["respond", "appearance"]) assert.doesNotMatch(await signHelp(form), /perjury|oath/, form);
+  });
+});
+
+describe("Sending a copy: two sources that describe mail differently, said plainly", () => {
+  test("it says the instructions describe certified mail under First Class mail, quotes the Service FAQ, and gives its first step", async () => {
+    await inject(p, "respond");
+    const s = await nextStep("Send a copy to the other side");
+    assert.match(s.body, /They list three ways: First Class U\.S\. mail, Hand Delivery \(paying a sheriff or private company to deliver them\), and Indiana's E-Filing System, but under First Class U\.S\. mail they describe certified mail: paying to have the clerk send the forms by certified mail\./);
+    assert.match(s.body, /Indiana Legal Help's Service FAQ lists these as two different ways: mail, "placing them in an envelope, with enough stamps," and certified mail sent by the clerk, along with sheriff service and a private process server\. Its first step is to call the clerk or court where you are filing and ask what your service options are and what each one costs\./);
+  });
+});
+
+describe("Which court, which county, which case type", () => {
+  test("the case type question lists the civil types in Administrative Rule 8's own words, and links the rule", async () => {
+    await reset(p); await pick(p, "feewaiver"); await walk(p, "fwCaseType");
+    assert.match(await p.textContent("#qhelp"), /Among the civil case types the rule lists: SC \(Small Claim\), CC \(Civil Collection\), CT \(Civil Tort\), PL \(Civil Plenary: all civil cases except those otherwise specifically designated\), MI \(Miscellaneous, like a change of name\) and EV \(Petition for Eviction\)\./);
+    assert.equal(await p.getAttribute("#qhelp a[href*='admin/rule8']", "href"), "https://rules.incourts.gov/Content/admin/rule8/current.htm");
+  });
+  test("the court question says the cause number is the case number, and the county question gives the Small Claims Manual's list", async () => {
+    await reset(p); await pick(p, "feewaiver");
+    assert.match(await p.textContent("#qhelp"), /For small claims, the Small Claims Manual says the Small Claims Rules make the right county one of these: where the transaction or occurrence took place, where the obligation or debt was incurred, where it is to be performed, where the defendant lives, or where the defendant works when the claim is filed\./);
+    await walk(p, "fwCourtType");
+    assert.match(await p.textContent("#qhelp"), /leave the cause number \(the case number\) blank/);
+  });
+  test("Marion County: the township court you named is the one listed, not all nine", async () => {
+    const towns = async courtTypeOther => {
+      await inject(p, "appearance", { county: "Marion", courtType: "other", courtTypeOther, fileMethod: "paper", caseNumber: "49K09-2611-SC-001234" });
+      return p.evaluate(() => nextSteps(sitKey, visibleAnswers()).map(x => x.body).join(" "));
+    };
+    const named = await towns("Wayne Township Small Claims");
+    assert.match(named, /The one you named: Wayne Township, 5401 W\. Washington St\., Indianapolis, IN 46241 \(317-241-9573\)\./);
+    assert.doesNotMatch(named, /Pike Township/);
+    const unnamed = await towns("Small Claims");
+    for (const t of ["Center", "Decatur", "Franklin", "Lawrence", "Perry", "Pike", "Warren", "Washington", "Wayne"]) assert.match(unnamed, new RegExp(`${t} Township, `));
+  });
+});
+
+describe("Smaller things a first-time user tripped on", () => {
+  test("the fee waiver's household questions, flagged Missing when blank, say they're needed, not Optional", async () => {
+    await reset(p); await pick(p, "feewaiver"); await walk(p, "adults");
+    assert.equal(await p.textContent("#qneed"), "Needed for your form. You can skip it for now; it will be flagged at the end.");
+    await inject(p, "feewaiver", { adults: "" });
+    assert.match((await p.evaluate(() => runChecks().filter(f => f.fix === "adults").map(f => f.level)))[0] || "", /^missing$/);
+  });
+  test("the second Attorney General question says how it differs from the first", async () => {
+    await reset(p); await pick(p, "feewaiver"); await walk(p, "acp");
+    assert.match(await p.textContent("#qhelp"), /^A different question from the last one, which was about a related case\. The Attorney General's office says program participants/);
+  });
+  test("the date of service says what it is", async () => {
+    await reset(p); await pick(p, "continuance"); await walk(p, "svc1Date");
+    assert.equal(await p.textContent("#qhelp"), "The form asks for the date of service: the date you send or give them their copy. Indiana Legal Help's instructions say you must say when you gave them the copies and how.");
+  });
+});

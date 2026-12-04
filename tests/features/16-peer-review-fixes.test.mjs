@@ -219,7 +219,9 @@ describe("Fix 4: More opens on tap, or on hover on a computer, and holds backgro
   });
   test("edge: nothing that tells people what to do, or warns them, is behind More", async () => {
     const bad = await p.evaluate(() => ["respond", "appearance", "continuance", "feewaiver"].flatMap(f => SITUATIONS[f].steps())
-      .filter(s => s.more && /\b(?:must|need to|have to|don't|do not|won't|warn|lose|can't|cannot|leave this|type|copy|enter|only)\b/i.test(s.more)).map(s => s.id));
+      // Except the defenses' list: the Answer instructions' examples, quoted word for word. Its "you may want to speak with
+      // a lawyer" is said in the question's own help too, and its warning about losing defenses is shown above the box.
+      .filter(s => s.more && s.id !== "defenses" && /\b(?:must|need to|have to|don't|do not|won't|warn|lose|can't|cannot|leave this|type|copy|enter|only)\b/i.test(s.more)).map(s => s.id));
     assert.deepEqual([...new Set(bad)], []);
   });
   test("screen readers hear the background with the question", async () => {

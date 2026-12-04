@@ -114,6 +114,14 @@ const MARION_SMALL_CLAIMS = [
   ["Washington Township", "5302 N. Keystone Ave., Suite E, Indianapolis, IN 46220", "317-327-8184"],
   ["Wayne Township", "5401 W. Washington St., Indianapolis, IN 46241", "317-241-9573"],
 ];
+// Marion County's township small claims courts: the one named on the court question (typed under "Something else", like
+// "Wayne Township"), or all nine (first-time user review: naming yours still listed nine).
+const marionTownships = (a, lead) => {
+  const named = MARION_SMALL_CLAIMS.filter(([n]) => new RegExp(`\\b${n.replace(/ Township$/, "")}\\b`, "i").test(a.courtTypeOther || ""));
+  const list = named.length === 1 ? named : MARION_SMALL_CLAIMS;
+  return named.length === 1 ? `${lead} The one you named: ${list.map(([n, ad, ph]) => `${n}, ${ad} (${ph})`).join("")}.`
+    : `${lead}: ${list.map(([n, ad, ph]) => `${n}, ${ad} (${ph})`).join("; ")}.`;
+};
 const SCM_NOT_MARION = "The Small Claims Manual says it does not address the specific jurisdiction or procedures of Marion County Small Claims Court, but Small Claims Rule 1(A) says these rules apply there too.";
 
 const SOURCES = {
@@ -260,7 +268,7 @@ function nextSteps(key, a) {
       body: [
         "Indiana Legal Help says to bring the forms to the court where they need to be filed.",
         `Administrative Rule 8 says the letter after the county number in your case number, ${a.caseNumber.trim().toUpperCase()[2]}, means a ${ownCourt}. Its office isn't the ${a.county ? `${a.county} County` : "County"} Clerk's Office, so look up its address and phone in the Indiana court directory, or on your court papers.`,
-        a.county === "Marion" && ownCourt.startsWith("township") ? `The directory lists Marion County's nine township small claims courts: ${MARION_SMALL_CLAIMS.map(([n, ad, ph]) => `${n}, ${ad} (${ph})`).join("; ")}.` : "",
+        a.county === "Marion" && ownCourt.startsWith("township") ? marionTownships(a, "The directory lists Marion County's nine township small claims courts") : "",
         "Indiana Legal Help says courts differ on copies: some courts require you to bring one, two or three copies of each document, and some prefer you not bring any, so you may want to contact the court first.",
       ].filter(Boolean).join(" "),
       links: [SOURCES.inPerson, SOURCES.directory] });
@@ -275,7 +283,7 @@ function nextSteps(key, a) {
           ? `The Indiana court directory gives a mailing address for the ${a.county} County Clerk's Office: ${clerk.address.join(", ")}.${clerk.note ? ` It also says: "${clerk.note}"` : ""} Phone: ${clerk.phone}.${
               clerk.court ? ` It lists ${clerk.court}.` : clerk.court === null ? ` It lists only P.O. boxes for ${a.county} County's ${clerk.poOnly || "courts"}, so you may want to call the clerk's office to ask where to bring your forms.` : ""}`
           : `The Indiana court directory lists the ${a.county} County Clerk's Office at ${clerk.address.join(", ")}, phone ${clerk.phone}.`,
-        a.county === "Marion" ? `The directory also lists Marion County's nine township small claims courts: ${MARION_SMALL_CLAIMS.map(([n, ad, ph]) => `${n}, ${ad} (${ph})`).join("; ")}.` : "",
+        a.county === "Marion" ? marionTownships(a, "The directory also lists Marion County's nine township small claims courts") : "",
         "Indiana Legal Help says courts differ on copies: some courts require you to bring one, two or three copies of each document, and some prefer you not bring any, so you may want to contact the court first.",
       ].filter(Boolean).join(" "),
       links: [SOURCES.inPerson, SOURCES.directory] });
@@ -297,7 +305,7 @@ function nextSteps(key, a) {
   else out.push({
     title: "Send a copy to the other side",
     short: "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case. The Certificate of Service on your form says who, how and when.",
-    body: `Indiana Legal Help's instructions say you are required to give a copy of every form you file to every other person involved in the case. They list three ways: First Class U.S. mail (which they describe as paying to have the clerk send the forms by certified mail), Hand Delivery (paying a sheriff or private company to deliver them), and Indiana's E-Filing System. Indiana Legal Help's Service FAQ, for a case that is already open, also describes First Class U.S. Mail as putting the forms in an envelope with enough stamps, and lists sheriff service, certified mail and a private process server. The Certificate of Service on your form lists who you're sending a copy to, how and when.${mayEfile ? " If you e-file, the E-Filing User Guide says that when you e-file, you must serve electronically any party or attorney who has a service contact listed in the case or on the Public Service List, and that self-represented litigants who haven't attached themselves as a service contact must be served conventionally." : ""}`,
+    body: `Indiana Legal Help's instructions say you are required to give a copy of every form you file to every other person involved in the case. They list three ways: First Class U.S. mail, Hand Delivery (paying a sheriff or private company to deliver them), and Indiana's E-Filing System, but under First Class U.S. mail they describe certified mail: paying to have the clerk send the forms by certified mail. Indiana Legal Help's Service FAQ lists these as two different ways: mail, \"placing them in an envelope, with enough stamps,\" and certified mail sent by the clerk, along with sheriff service and a private process server. Its first step is to call the clerk or court where you are filing and ask what your service options are and what each one costs. The Certificate of Service on your form lists who you're sending a copy to, how and when.${mayEfile ? " If you e-file, the E-Filing User Guide says that when you e-file, you must serve electronically any party or attorney who has a service contact listed in the case or on the Public Service List, and that self-represented litigants who haven't attached themselves as a service contact must be served conventionally." : ""}`,
     links: [key === "continuance" ? SOURCES.contInstructions : SOURCES.answerInstructions, SOURCES.serviceFaq, ...(mayEfile ? [SOURCES.efileGuide] : [])] });
 
   // 6. Court dates and what missing one can mean.
@@ -337,11 +345,11 @@ function nextSteps(key, a) {
     : eviction === true ? "Indiana Legal Help says that if you don't show up to your hearing, the court can rule against you without hearing your side."
     : smallClaims ? "In small claims court, Small Claims Rule 10(B) says the court may enter a default judgment against a defendant who doesn't appear."
     : !notSmallClaims ? "In an eviction or small claims case, the official sources say missing it can mean losing without the court hearing your side."
-    : "The court rules this tool cites don't name missing a hearing for your kind of case. More has what they do say.";
+    : "The court rules this tool cites don't say what happens if you miss a hearing in your kind of case. More has what they do say.";
   // For the person who started the case.
   const starterLine = notCivil ? "You can ask free legal help what missing a hearing could mean for your case."
     : smallClaims ? "In small claims court, the Small Claims Manual says the court may dismiss the claim if the person who started it doesn't appear."
-    : notSmallClaims ? "The court rules this tool cites don't name missing a hearing for the person who started a case. More has what they do say."
+    : notSmallClaims ? "The court rules this tool cites don't say what happens if the person who started a case misses a hearing. More has what they do say."
     : "In small claims court, the Small Claims Manual says the court may dismiss the claim if the person who started it doesn't appear. More has the rules for other courts.";
   if (key === "respond" || key === "appearance") out.push({
     title: "Go to every court date",

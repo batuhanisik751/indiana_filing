@@ -119,7 +119,19 @@ const answerSteps = sec => [
     // Not "Optional.": that reads as "skip it", and the instructions say a defense not listed now may be lost.
     need: "Important: the Answer instructions say that if you do not list your defenses now, you may lose your right to use them later in the case. If you have none, type None.",
     q: "What defenses do you believe you have?",
-    help: "A defense is a legal reason why you should win or owe less money. The form asks you to write each defense in one short sentence and give the facts that support it, and its instructions warn that you may lose the right to use a defense later if you don't list it now. This tool can't tell you which defenses apply to you.",
+    help: "A defense is a legal reason why you should win or owe less money. The form asks you to write each defense in one short sentence and give the facts that support it, and its instructions warn that you may lose the right to use a defense later if you don't list it now. The instructions give common examples, under More, and for some of them say you may want to speak with a lawyer. This tool can't tell you which defenses apply to you.",
+    // The instructions' own list, word for word (first-time user review: it was only in an outside PDF, so someone
+    // would likely type None or something vague). Shown, never suggested: which apply is the person's to decide.
+    more: [
+      "The Answer instructions define defenses as \u201clegal reasons why you should win the case or face reduced damages, even if some of the things the Plaintiff says in the Complaint are true,\u201d and say: \u201cCommon examples of defenses include:\u201d",
+      "\u201cThe Plaintiff waited too long: The law sets a deadline for when certain lawsuits have to be filed. If the Plaintiff missed the deadline, you may be able to use this defense (this is called the \u2018Statute of Limitations\u2019). The deadline is different depending on the type of case, so you may want to speak with a lawyer to find out if this applies to your situation.\u201d",
+      "\u201cIt\u2019s the Plaintiff\u2019s fault too: The Plaintiff caused part of the problem.\u201d",
+      "\u201cNo legal claim: Even if everything the Plaintiff says is true, they have not described a valid legal reason to sue you. You may need to speak with a lawyer to find out if this applies to your situation.\u201d",
+      "\u201cYou already settled: You and the Plaintiff already reached an agreement to solve the problem, and you held up your end of that agreement.\u201d",
+      "\u201cWrong Court: This specific court is not the right court or county to rule on this case.\u201d",
+      "\u201cYou were tricked into the agreement (Fraud): The agreement is not valid because the Plaintiff lied about something important that caused you to sign the contract or agreement.\u201d",
+      "\u201cUnreasonable delay (Laches): The Plaintiff waited too long to start the lawsuit, and this delay makes it unfair for the case to go forward. For example, because they waited so long, important evidence has been lost, people have forgotten what happened, or it has caused you financial harm.\u201d",
+    ],
     link: { href: LINKS.answerInstructions, text: "The form points you to the list of defenses in the \"Terms You May Need to Know\" section, on page 3 of Indiana Legal Help's Answer instructions" } },
 ];
 
@@ -149,7 +161,7 @@ const serviceSteps = (sec, firstHelp = "The form's Certificate of Service says y
         options: SERVICE_METHODS },
       { id: `svc${i}Date`, sec, type: "date", label: `Date of service (person ${i})`, service: true, showIf: show,
         q: "On what date will you send it?",
-        help: "The form asks for the date of service." },
+        help: "The form asks for the date of service: the date you send or give them their copy. Indiana Legal Help's instructions say you must say when you gave them the copies and how." },
     );
     if (i < MAX_RECIPIENTS) out.push(
       { id: `svcMore${i}`, sec, type: "choice", label: "Anyone else to send a copy to", showIf: show,
@@ -175,11 +187,11 @@ const fwCaseSteps = sec => [
   { id: "county", sec, type: "select", label: "County", options: COUNTIES,
     q: "Which county will you file your case in?",
     // What starts the case, said on the first question (first-time user review: someone could file the fee waiver alone).
-    help: "This tool fills only the fee waiver forms, which you file with the forms that start your case. For a small claims case, the Small Claims Manual says that's a Notice of Claim, available from the clerk's office without charge. This is the county of the court where you'll start your case. This fee waiver form is not for family law cases: Indiana Legal Help says to use its Family Filing Fee Waiver instructions and form for those.",
+    help: "This tool fills only the fee waiver forms, which you file with the forms that start your case. For a small claims case, the Small Claims Manual says that's a Notice of Claim, available from the clerk's office without charge. This is the county of the court where you'll start your case. For small claims, the Small Claims Manual says the Small Claims Rules make the right county one of these: where the transaction or occurrence took place, where the obligation or debt was incurred, where it is to be performed, where the defendant lives, or where the defendant works when the claim is filed. This fee waiver form is not for family law cases: Indiana Legal Help says to use its Family Filing Fee Waiver instructions and form for those.",
     link: { href: LINKS.fileInPerson, text: "Find the Family Filing Fee Waiver form" } },
   { id: "fwCourtType", sec, type: "choice", label: "Court type",
     q: "What kind of court will you file in?",
-    help: "The official instructions say to select the court type if you know it, and leave it blank if you don't. They also say to leave the cause number blank.",
+    help: "The official instructions say to select the court type if you know it, and leave it blank if you don't. They also say to leave the cause number (the case number) blank.",
     link: { href: LINKS.feeWaiverInstructions, text: "Fee waiver instructions" },
     options: [["CIRCUIT", "Circuit Court"], ["SUPERIOR", "Superior Court"], ["PROBATE", "Probate Court"], ["unknown", "I don't know"]] },
   { id: "otherPerson", sec, type: "text", label: "Other person in the case", optional: true, noWords: true,
@@ -187,7 +199,9 @@ const fwCaseSteps = sec => [
     help: "This is the person you're filing against, called the respondent. The official instructions say that if there's no other person, like in a name change, leave this blank." },
   { id: "fwCaseType", sec, type: "text", label: "Case type", optional: true, upper: true, noWords: true,
     q: "What is the two-letter case type?",
-    help: "The official instructions say to insert the case type defined in Administrative Rule 8(B)(3), or leave it blank. Leave this blank if you don't know it." },
+    // What the letters are, from the rule's own list (first-time user review: nothing said what they were).
+    help: "The official instructions say to insert the case type defined in Administrative Rule 8(B)(3), or leave it blank. Leave this blank if you don't know it. Among the civil case types the rule lists: SC (Small Claim), CC (Civil Collection), CT (Civil Tort), PL (Civil Plenary: all civil cases except those otherwise specifically designated), MI (Miscellaneous, like a change of name) and EV (Petition for Eviction).",
+    link: { href: "https://rules.incourts.gov/Content/admin/rule8/current.htm", text: "Administrative Rule 8" } },
 ];
 
 const fwYouSteps = sec => {
@@ -200,7 +214,8 @@ const fwYouSteps = sec => {
       help: "The form says you may check this box if, in a related case, you have used the Attorney General confidential address. On the form it is an alternative (\"OR\") to your address, email, phone and fax, so if you choose yes we won't ask for those or put them on the form.",
       link: { href: LINKS.acp, text: "About the Address Confidentiality Program" },
       options: [["no", "No"], ["yes", "Yes"]] },
-    { ...base.acp, showIf: contact },
+    // Right after the confidential address question, this one read as the same question (first-time user review).
+    { ...base.acp, showIf: contact, help: `A different question from the last one, which was about a related case. ${base.acp.help}` },
     { ...base.address, showIf: a => contact(a) && a.acp !== "yes" },
     { ...base.acpAddress, showIf: a => contact(a) && a.acp === "yes" },
     { ...base.email, optional: true, showIf: contact, help: "Leave this blank if you don't have one." },
