@@ -522,6 +522,8 @@ function runChecks() {
     else if (has("timeNeeded") && need && !notAnAnswer(vis.find(s => s.id === "timeNeeded"), need) && !TIME_AMOUNT.test(need))
       flags.push({ level: "check", title: "How much more time you're asking for", why: `This doesn't say a number of days or weeks, and it will print as typed. The form says to write the number of days or weeks you need, like "2 weeks" or "30 days".`, fix: "timeNeeded" });
     // Both options on this sworn form say a conversation happened, so leaving it blank isn't called Missing.
+    if (has("spokeYet") && a.spokeYet === "no")
+      flags.push({ level: "check", title: "Spoke to the other party", fix: "spokeYet", why: "You said you haven't spoken to the other party yet. Item 6 of this sworn form says you spoke to them about filing this continuance on a date, and whether they agreed, so it will be blank. If you can't reach them, you can ask free legal help." });
     if (has("otherAgreed") && empty(a.otherAgreed))
       flags.push({ level: "check", title: "Did the other party agree", why: "The Verified Motion for Continuance asks you to select whether the other party agreed. It will be blank. If you haven't spoken to them, you can ask free legal help what to do.", fix: "otherAgreed", blank: true, link: { href: LINKS.getHelp, text: "Find free legal help" } });
     if (has("spokeDate") && empty(a.spokeDate))

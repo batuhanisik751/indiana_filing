@@ -4,7 +4,7 @@
 // Help's pages, with each source named.
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { fresh, close, reset, pick, walk, inject, step } from "../lib.mjs";
+import { fresh, close, reset, pick, walk, inject, step, answer } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh({ viewport: { width: 1280, height: 800 } }); });
@@ -58,5 +58,35 @@ describe("\"My situation is different\" shows what it opened", () => {
     await q.click("#moreToggle");
     assert.equal(await q.evaluate(() => window.scrollY), 0);
     await q.context().close();
+  });
+});
+
+describe("Continuance: not having spoken to the other party yet, and the proof the instructions ask for", () => {
+  // Item 6 of the form says you spoke to the other party on a date, and whether they agreed. Someone who hadn't yet
+  // had no honest answer, and the instructions' line about proof was only in Before you start.
+  test("the reason question quotes the instructions on a good reason shown by proof, like a written statement", async () => {
+    await reset(p); await pick(p, "continuance"); await walk(p, "reason");
+    assert.match(await p.textContent("#qhelp"), /Indiana Legal Help's instructions say you can ask for a continuance "if you have a good reason, which you need to show by giving proof, like a written statement," that these forms give you the place to provide the written statement/);
+  });
+  test("before the date, it asks whether you've spoken to them, quoting item 6", async () => {
+    await walk(p, "spokeYet");
+    assert.equal(await p.textContent("#q"), "Have you spoken to the other party about filing this continuance?");
+    assert.match(await p.textContent("#qhelp"), /Item 6 of the form says: "I spoke to the other party involved in this case about filing this continuance with the court on" a date, and then asks whether they agreed\. It has no choice for not having spoken to them\./);
+    assert.equal(await p.textContent("#qneed"), "If you skip this, the next questions ask when you spoke and whether they agreed.");
+  });
+  test("Not yet skips the date and the agreement, and the summary says why item 6 is blank", async () => {
+    await answer(p, "no");
+    assert.ok(!["spokeDate", "otherAgreed"].includes(await step(p)), await step(p));
+    await inject(p, "continuance", { spokeYet: "no", spokeDate: "", otherAgreed: "" });
+    const flags = await p.evaluate(() => runChecks().filter(f => /^(spokeYet|spokeDate|otherAgreed)$/.test(f.fix) || /spoke|agree/i.test(f.title)).map(f => `${f.level}|${f.title}|${f.why}`));
+    assert.deepEqual(flags, ["check|Spoke to the other party|You said you haven't spoken to the other party yet. Item 6 of this sworn form says you spoke to them about filing this continuance on a date, and whether they agreed, so it will be blank. If you can't reach them, you can ask free legal help."]);
+  });
+  test("edge: Yes, or skipping it, asks the date and whether they agreed, as before", async () => {
+    for (const v of ["yes", ""]) {
+      await inject(p, "continuance", { spokeYet: v, spokeDate: "", otherAgreed: "" });
+      const ids = await p.evaluate(() => visible().map(s => s.id));
+      assert.ok(ids.includes("spokeDate") && ids.includes("otherAgreed"), v || "skipped");
+      assert.equal((await p.evaluate(() => runChecks().filter(f => f.fix === "spokeYet").length)), 0);
+    }
   });
 });
