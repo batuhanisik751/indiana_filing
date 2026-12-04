@@ -4,9 +4,9 @@
    ===================================================================== */
 const SIGN_HELP = {
   court: "This date is printed next to the signature lines. Indiana Legal Help says forms must be signed before they are filed.",
-  feewaiver: "This date is printed next to the signature line. If you file on paper, the official instructions say to sign after you print the form. You sign the Verified Motion for Fee Waiver under oath: it ends, \"I affirm under penalties for perjury that the foregoing representations and statements are true.\" Indiana Legal Help's instructions define perjury as \"when a person makes a false statement under oath in the things they say in case documents or when they testify in court, when they know the statement is false or they don't believe the statement is true.\"",
+  feewaiver: "This date is printed next to the signature line. If you file on paper, the official instructions say to sign after you print the form. You sign the Verified Motion for Fee Waiver under oath: it ends, \"I affirm under penalties for perjury that the foregoing representations and statements are true.\"",
   // The Verified Motion for Continuance is signed under oath too (first-time user review: nothing said so).
-  continuance: "This date is printed next to the signature lines. Indiana Legal Help says forms must be signed before they are filed. You sign the Verified Motion for Continuance under oath: it ends, \"I affirm under penalties for perjury that the statements above are true.\" Indiana Legal Help's instructions define perjury as \"when a person makes a false statement under oath in the things they say in case documents or when they testify in court, when they know the statement is false or they don't believe the statement is true.\"",
+  continuance: "This date is printed next to the signature lines. Indiana Legal Help says forms must be signed before they are filed. You sign the Verified Motion for Continuance under oath: it ends, \"I affirm under penalties for perjury that the statements above are true.\"",
 };
 // What to have ready before the first question: the thing, what the official papers say about it, and where they
 // say it (a page of the official instructions, or the line of the form that asks for it). Shown on each form's first question.

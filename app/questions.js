@@ -119,7 +119,9 @@ const answerSteps = sec => [
     // Not "Optional.": that reads as "skip it", and the instructions say a defense not listed now may be lost.
     need: "Important: the Answer instructions say that if you do not list your defenses now, you may lose your right to use them later in the case. If you have none, type None.",
     q: "What defenses do you believe you have?",
-    help: "A defense is a legal reason why you should win or owe less money. The form asks you to write each defense in one short sentence and give the facts that support it, and its instructions warn that you may lose the right to use a defense later if you don't list it now. The instructions give common examples, under More, and for some of them say you may want to speak with a lawyer. This tool can't tell you which defenses apply to you.",
+    // The warning about losing defenses is the Important line under the box, so it isn't repeated here: on a small phone
+    // the box has to start on the first screen.
+    help: "A defense is a legal reason why you should win or owe less money. The form asks you to write each defense in one short sentence and give the facts that support it. The instructions' common examples are under More; for some, they say you may want to speak with a lawyer. This tool can't tell you which defenses apply to you.",
     // The instructions' own list, word for word (first-time user review: it was only in an outside PDF, so someone
     // would likely type None or something vague). Shown, never suggested: which apply is the person's to decide.
     more: [
@@ -132,7 +134,7 @@ const answerSteps = sec => [
       "\u201cYou were tricked into the agreement (Fraud): The agreement is not valid because the Plaintiff lied about something important that caused you to sign the contract or agreement.\u201d",
       "\u201cUnreasonable delay (Laches): The Plaintiff waited too long to start the lawsuit, and this delay makes it unfair for the case to go forward. For example, because they waited so long, important evidence has been lost, people have forgotten what happened, or it has caused you financial harm.\u201d",
     ],
-    link: { href: LINKS.answerInstructions, text: "The form points you to the list of defenses in the \"Terms You May Need to Know\" section, on page 3 of Indiana Legal Help's Answer instructions" } },
+    link: { href: `${LINKS.answerInstructions}#page=3`, text: "The defenses, on page 3 of Indiana Legal Help's Answer instructions" } },
 ];
 
 const MAX_RECIPIENTS = 5;
@@ -176,8 +178,7 @@ const signSteps = (sec, help) => [
   { id: "fileMethod", sec, type: "choice", label: "How you'll sign",
     q: "How will you file your forms?",
     // What e-filing is, before it's chosen (first-time user review: it was explained only after).
-    help: "E-filing means filing your forms online instead of at the courthouse: Indiana Legal Help's page on how to electronically file forms with the court explains it. Indiana's E-Filing User Guide says e-filed documents can be signed with \"/s/\" followed by your name. If you file on paper, the signature lines are left blank so you can sign by hand.",
-    link: { href: LINKS.efile, text: "Indiana Legal Help: How to Electronically File Forms with the Court" },
+    help: "E-filing means filing your forms online instead of at the courthouse. Indiana's E-Filing User Guide says e-filed documents can be signed with \"/s/\" followed by your name. If you file on paper, the signature lines are left blank so you can sign by hand.",
     options: [["paper", "On paper at the courthouse. I'll sign by hand."], ["efile", "Online through e-filing. Sign with \"/s/\" and my name."]] },
   { id: "signDate", sec, type: "date", label: "Date you'll sign",
     q: "What date will you sign the form?",
@@ -189,7 +190,9 @@ const fwCaseSteps = sec => [
   { id: "county", sec, type: "select", label: "County", options: COUNTIES,
     q: "Which county will you file your case in?",
     // What starts the case, said on the first question (first-time user review: someone could file the fee waiver alone).
-    help: "This tool fills only the fee waiver forms, which you file with the forms that start your case. For a small claims case, the Small Claims Manual says that's a Notice of Claim, available from the clerk's office without charge. This is the county of the court where you'll start your case. For small claims, the Small Claims Manual says the Small Claims Rules make the right county one of these: where the transaction or occurrence took place, where the obligation or debt was incurred, where it is to be performed, where the defendant lives, or where the defendant works when the claim is filed. This fee waiver form is not for family law cases: Indiana Legal Help says to use its Family Filing Fee Waiver instructions and form for those.",
+    help: "This tool fills only the fee waiver, which you file with the forms that start your case. For small claims, the Small Claims Manual says that's a Notice of Claim, free from the clerk's office. This is the county of the court where you'll start your case. It isn't for family law cases, which Indiana Legal Help says have their own fee waiver form.",
+    // Which county, for small claims, in the manual's words (under More, so the box starts on a small phone's first screen).
+    more: "For small claims, the Small Claims Manual says the Small Claims Rules make the right county one of these: where the transaction or occurrence took place, where the obligation or debt was incurred, where it is to be performed, where the defendant lives, or where the defendant works when the claim is filed.",
     link: { href: LINKS.fileInPerson, text: "Find the Family Filing Fee Waiver form" } },
   { id: "fwCourtType", sec, type: "choice", label: "Court type",
     q: "What kind of court will you file in?",
@@ -202,7 +205,8 @@ const fwCaseSteps = sec => [
   { id: "fwCaseType", sec, type: "text", label: "Case type", optional: true, upper: true, noWords: true,
     q: "What is the two-letter case type?",
     // What the letters are, from the rule's own list (first-time user review: nothing said what they were).
-    help: "The official instructions say to insert the case type defined in Administrative Rule 8(B)(3), or leave it blank. Leave this blank if you don't know it. Among the civil case types the rule lists: SC (Small Claim), CC (Civil Collection), CT (Civil Tort), PL (Civil Plenary: all civil cases except those otherwise specifically designated), MI (Miscellaneous, like a change of name) and EV (Petition for Eviction).",
+    help: "The official instructions say to insert the case type defined in Administrative Rule 8(B)(3), or leave it blank. Leave this blank if you don't know it.",
+    more: "Among the civil case types Administrative Rule 8(B)(3) lists: SC (Small Claim), CC (Civil Collection), CT (Civil Tort), PL (Civil Plenary: all civil cases except those otherwise specifically designated), MI (Miscellaneous, like a change of name) and EV (Petition for Eviction).",
     link: { href: "https://rules.incourts.gov/Content/admin/rule8/current.htm", text: "Administrative Rule 8" } },
 ];
 
@@ -217,7 +221,7 @@ const fwYouSteps = sec => {
       link: { href: LINKS.acp, text: "About the Address Confidentiality Program" },
       options: [["no", "No"], ["yes", "Yes"]] },
     // Right after the confidential address question, this one read as the same question (first-time user review).
-    { ...base.acp, showIf: contact, help: `A different question from the last one, which was about a related case. ${base.acp.help}` },
+    { ...base.acp, showIf: contact, help: `Not the same as the last question. ${base.acp.help}` },
     { ...base.address, showIf: a => contact(a) && a.acp !== "yes" },
     { ...base.acpAddress, showIf: a => contact(a) && a.acp === "yes" },
     { ...base.email, optional: true, showIf: contact, help: "Leave this blank if you don't have one." },
@@ -375,7 +379,8 @@ const contRequestSteps = sec => [
     help: "The form asks for the date the court has scheduled your hearing for, including the month, day and year." },
   { id: "reason", sec, type: "textarea", label: "Why you need to change the date",
     q: "Why do you need to change the date of the hearing?",
-    help: "The form says: \"Explain why you need more time or are not able to attend your hearing at the scheduled date and time.\" Indiana Legal Help's instructions say you can ask for a continuance \"if you have a good reason, which you need to show by giving proof, like a written statement,\" that these forms give you the place to provide the written statement, and that the court will decide whether to postpone the hearing. This tool can't tell you what to write." },
+    help: "Indiana Legal Help's instructions say you need \"a good reason, which you need to show by giving proof, like a written statement,\" and that the court decides. This tool can't tell you what to write.",
+    more: "The form says: \"Explain why you need more time or are not able to attend your hearing at the scheduled date and time.\"" },
   { id: "timeNeeded", sec, type: "text", label: "How much more time you're asking for",
     q: "How much more time are you asking for?",
     help: "The form says to write the number of days or weeks you need before your new court date, and not to write a specific date." },

@@ -304,7 +304,7 @@ function nextSteps(key, a) {
     links: [SOURCES.serviceFaq, SOURCES.feeFaq, ...(mayEfile ? [SOURCES.efileGuide, SOURCES.tr86] : [])] });
   else out.push({
     title: "Send a copy to the other side",
-    short: `Indiana Legal Help says you must give a copy of every form you file to everyone else in the case. ${servedLine(a)}`,
+    short: servedLine(a),
     body: `Indiana Legal Help's instructions say you are required to give a copy of every form you file to every other person involved in the case. They list three ways: First Class U.S. mail, Hand Delivery (paying a sheriff or private company to deliver them), and Indiana's E-Filing System, but under First Class U.S. mail they describe certified mail: paying to have the clerk send the forms by certified mail. Indiana Legal Help's Service FAQ lists these as two different ways: mail, \"placing them in an envelope, with enough stamps,\" and certified mail sent by the clerk, along with sheriff service and a private process server. Its first step is to call the clerk or court where you are filing and ask what your service options are and what each one costs. The Certificate of Service on your form lists who you're sending a copy to, how and when.${mayEfile ? " If you e-file, the E-Filing User Guide says that when you e-file, you must serve electronically any party or attorney who has a service contact listed in the case or on the Public Service List, and that self-represented litigants who haven't attached themselves as a service contact must be served conventionally." : ""}`,
     links: [key === "continuance" ? SOURCES.contInstructions : SOURCES.answerInstructions, SOURCES.serviceFaq, ...(mayEfile ? [SOURCES.efileGuide] : [])] });
 
@@ -432,20 +432,20 @@ function downloadIcs(day) {
 }
 
 // Each step is one plain line. A long one keeps its full text and sources, word for word, behind "More, with sources".
-// Who the Certificate of Service lists, how and when, from the person's own answers (first-time user review: the step
-// said only "who, how and when", though the names and addresses were already given). Shorter when it's long: names
-// only, then how many.
+// Who the Certificate of Service lists, from the person's own answers (first-time user review: the step said only "who,
+// how and when", though the names and addresses were already given). Shorter when it's long: names only, then how many.
 function servedLine(a) {
-  const how = v => (SERVICE_METHODS.find(([k]) => k === v) || [, v])[1];
-  const people = Array.from({ length: recipientCount(a) }, (_, i) => i + 1).filter(i => !empty(a[`svc${i}Name`])).map(i => ({
-    name: a[`svc${i}Name`].trim(), address: String(a[`svc${i}Address`] || "").trim(), method: a[`svc${i}Method`] ? how(a[`svc${i}Method`]) : "", date: isDay(a[`svc${i}Date`]) ? formDate(a[`svc${i}Date`]) : "" }));
-  if (!people.length) return "The Certificate of Service on your form says who, how and when.";
+  const rule = "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case";
+  const people = Array.from({ length: recipientCount(a) }, (_, i) => i + 1).filter(i => !empty(a[`svc${i}Name`]))
+    .map(i => ({ name: a[`svc${i}Name`].trim(), address: String(a[`svc${i}Address`] || "").trim() }));
+  const none = `${rule}. The Certificate of Service on your form says who, how and when.`;
+  if (!people.length) return none;
   const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("; ")} and ${xs[xs.length - 1]}`;
-  const full = and(people.map(x => [x.name, x.address, x.method && `by ${x.method}`, x.date && `on ${x.date}`].filter(Boolean).join(", ")));
-  const lead = "The Certificate of Service on your form lists ";
-  for (const list of [full, and(people.map(x => x.name)), `the ${people.length} people you listed`])
-    if (lead.length + list.length + 100 < 260) return `${lead}${list}.`;
-  return "The Certificate of Service on your form says who, how and when.";
+  for (const list of [and(people.map(x => [x.name, x.address].filter(Boolean).join(", "))), and(people.map(x => x.name)), `the ${people.length} people you listed`]) {
+    const line = `${rule}: the Certificate of Service on your form lists ${list}.`;
+    if (line.length <= 260) return line;
+  }
+  return none;
 }
 
 // The steps as a PDF of their own, to keep or print (first-time user review: they couldn't be printed or saved, and the
