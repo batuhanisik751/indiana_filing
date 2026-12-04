@@ -22,6 +22,9 @@ const LINKS = {
   feeWaiverInstructions: "https://indianalegalhelp.org/wp-content/uploads/2023/08/GeneralFeeWaiver_0420INSTRUCTIONS-4.21.23.pdf",
   helpDesk: "https://indianalegalhelp.org/when-is-the-legal-help-desk-available-and-what-issues-does-it-cover/",
   answerTopic: "https://indianalegalhelp.org/legal-topic/answer/",
+  // Where the forms that start a case come from, for someone filing the fee waiver with them.
+  smallClaimsManual: "https://www.in.gov/courts/files/small-claims-manual.pdf",
+  ilhForms: "https://indianalegalhelp.org/info/",
 };
 
 // Facts the tool repeats from Indiana Legal Help that can change: the fees and the Help Desk's hours and focus. The

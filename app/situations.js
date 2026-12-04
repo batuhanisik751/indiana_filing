@@ -16,6 +16,12 @@ const READY_SRC = {
   appearance: packet => ({ text: "Appearance, item 3", href: packet === "cont" ? `${LINKS.continuanceInstructions}#page=4` : `${LINKS.answerInstructions}#page=5` }),
   fw: page => ({ text: `Fee waiver instructions, page ${page}`, href: `${LINKS.feeWaiverInstructions}#page=${page}` }),
 };
+// The fee waiver is filed with the forms that start the case, which this tool doesn't fill. Where those come from,
+// in the sources' words (a first-time user wasn't told, and could file the fee waiver alone).
+const START_FORMS = {
+  smallClaims: "For a small claims case, the Indiana courts' Small Claims Manual says you fill out several copies of a Notice of Claim form, and that Notice of Claim forms are available from the clerk's office without charge.",
+  other: "Indiana Legal Help's Legal Forms page lists the forms it has, some of them for starting a case, like its Eviction Complaint Form for landlords.",
+};
 const READY_CONTACT = "Your mailing address, and your email and phone number if you have them"; // the fee waiver's Appearance
 const READY_CONTACT_NEEDED = ["Your mailing address, email address and 10-digit phone number", "Item 3 of the Appearance says an email address and a 10-digit phone number are required."];
 const READY_ANSWER_CASE = [

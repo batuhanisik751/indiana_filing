@@ -46,6 +46,7 @@ function renderPick(quiet = false) {
       <div class="hero-art" aria-hidden="true">${HERO_ART}</div>
     </div>
     ${Object.entries(CASE_KINDS).map(([k, c]) => `<button class="pick has-ic" data-kind="${k}"><span class="pick-ic" aria-hidden="true">${icon(KIND_ICONS[k])}</span><strong>${esc(c.pick)}</strong><span>${esc(c.blurb)}</span></button>`).join("")}
+    <button class="pick has-ic" id="startCase"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS.feewaiver)}</span><strong>${esc(SITUATIONS.feewaiver.pick)}</strong><span>Fills the fee waiver forms. The forms that start the case itself, like a small claims Notice of Claim, come from the clerk's office, as the Small Claims Manual says.</span></button>
     <button class="pick more has-ic" id="moreToggle" aria-expanded="${pickMore}" aria-controls="moreChoices"><span class="pick-ic" aria-hidden="true">${icon("dots")}</span><strong>My situation is different<span class="chev" aria-hidden="true">›</span></strong><span>Not sure which one fits? Start here. You can also pick a form directly or see other kinds of cases.</span></button>
     <div class="morebox" id="moreChoices" ${pickMore ? "" : "hidden"}>
       <h2 class="sub" id="moreTitle" tabindex="-1">Pick a form directly</h2>
@@ -87,7 +88,12 @@ function renderPick(quiet = false) {
     render();
   };
   const more = document.getElementById("moreChoices"), toggle = document.getElementById("moreToggle");
-  toggle.onclick = () => { pickMore = !pickMore; toggle.setAttribute("aria-expanded", String(pickMore)); more.hidden = !pickMore; };
+  toggle.onclick = () => {
+    pickMore = !pickMore; toggle.setAttribute("aria-expanded", String(pickMore)); more.hidden = !pickMore;
+    // On a computer the new choices opened below the window, so nothing seemed to happen (first-time user review).
+    const title = document.getElementById("moreTitle");
+    if (pickMore && title.getBoundingClientRect().top > window.innerHeight - 120) title.scrollIntoView({ block: "start" });
+  };
   // The same choices as "My situation is different", from above the cards: opened (never closed), shown and focused.
   document.getElementById("moreJump").onclick = () => {
     if (!pickMore) toggle.click();
@@ -100,6 +106,7 @@ function renderPick(quiet = false) {
     triage = { kind: b.dataset.kind }; triagePrev = {}; triageHist = []; triageTouched = false; fromNotSure = false; mode = "triage"; render();
   });
   app.querySelectorAll(".pick[data-k]").forEach(b => b.onclick = () => startSituation(b.dataset.k, "pick"));
+  document.getElementById("startCase").onclick = () => startSituation("feewaiver", "pick");
   // On first load, leave focus at the top of the page so the header and card come first.
   if (focused) (app.querySelector(focused) || app.querySelector(".cardtitle") || app.querySelector("h1"))?.focus({ preventScroll: true });
   else if (!quiet && !firstRender) (app.querySelector(".cardtitle") || app.querySelector("h1")).focus();

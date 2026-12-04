@@ -174,7 +174,8 @@ const signSteps = (sec, help) => [
 const fwCaseSteps = sec => [
   { id: "county", sec, type: "select", label: "County", options: COUNTIES,
     q: "Which county will you file your case in?",
-    help: "This is the county of the court where you'll start your case. This fee waiver form is not for family law cases: Indiana Legal Help says to use its Family Filing Fee Waiver instructions and form for those.",
+    // What starts the case, said on the first question (first-time user review: someone could file the fee waiver alone).
+    help: "This tool fills only the fee waiver forms, which you file with the forms that start your case. For a small claims case, the Small Claims Manual says that's a Notice of Claim, available from the clerk's office without charge. This is the county of the court where you'll start your case. This fee waiver form is not for family law cases: Indiana Legal Help says to use its Family Filing Fee Waiver instructions and form for those.",
     link: { href: LINKS.fileInPerson, text: "Find the Family Filing Fee Waiver form" } },
   { id: "fwCourtType", sec, type: "choice", label: "Court type",
     q: "What kind of court will you file in?",

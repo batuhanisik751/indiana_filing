@@ -147,6 +147,7 @@ const SOURCES = {
   debt: { href: "https://indianalegalhelp.org/legal-topic-category/debt-2/", text: "Indiana Legal Help: Debt" },
   garnishment: { href: "https://indianalegalhelp.org/legal-topic/wage-garnishment-reduction/", text: "Indiana Legal Help: Wage Garnishment Reduction" },
   efileSchedule: { href: "https://www.in.gov/courts/efiling/schedule/", text: "Which case types can be e-filed" },
+  ilhForms: { href: LINKS.ilhForms, text: "Indiana Legal Help: Legal Forms" },
 };
 // Indiana Legal Help's own description of its Help Desk, dated because its hours and focus can change (QUOTED).
 const HELP_DESK = `As of ${formDate(QUOTED.helpDesk.checked)}, Indiana Legal Help says the Indiana Legal Help Desk is open weekdays from 10am to 2pm ET, with options to call, text, chat or email with housing legal navigators, and that it currently focuses on housing legal issues like eviction. You reach it through the chat bubble on any page of IndianaLegalHelp.org.`;
@@ -198,6 +199,14 @@ function nextSteps(key, a) {
       : `${a.hearingDate ? `Your hearing is still set for ${formDate(a.hearingDate)}${howSoon(a.hearingDate)}. ` : ""}Indiana Legal Help says only an order signed by the judge can change it.`,
     body: `${hasPassed(a.hearingDate) ? `The hearing date you entered, ${formDate(a.hearingDate)}, has already passed. Check it against your papers. ` : a.hearingDate ? `Your hearing is still set for ${formDate(a.hearingDate)}${howSoon(a.hearingDate)}. ` : ""}Indiana Legal Help says only an order signed by the judge can change a court date or time, and that you should show up to court on the date and time on the court order. Its instructions say the Order is the form the judge must sign to grant your request, and if it's granted, the judge will schedule your hearing for a new date and time. They also say all the forms in the packet are required to file your Motion for Continuance. You can check your case at mycase.in.gov.`,
     links: [SOURCES.newDate, SOURCES.contInstructions, SOURCES.mycase], date: comingDay(a.hearingDate) });
+
+  // The fee waiver is filed with the forms that start the case, which this tool doesn't fill: where they come from, in
+  // the sources' words (a first-time user wasn't told, and could have filed the fee waiver alone).
+  if (key === "feewaiver") out.push({
+    title: "Get the forms that start your case",
+    short: "Besides the fee waiver, you need the forms that start your case, which this tool doesn't fill. For small claims, the Small Claims Manual says the case starts with a Notice of Claim form, free from the clerk's office.",
+    body: `This tool fills only the fee waiver forms, which you file with the forms that start your case. ${START_FORMS.smallClaims} ${START_FORMS.other}`,
+    links: [SOURCES.smallClaims, SOURCES.ilhForms] });
 
   if (key === "feewaiver") out.push({
     title: "File these with the forms that start your case",
