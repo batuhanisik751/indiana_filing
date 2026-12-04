@@ -69,8 +69,9 @@ describe("VF11: pressing Enter twice doesn't skip the next question", () => {
     const p = await fresh();
     await pick(p, "continuance"); await walk(p, "timeNeeded");
     await p.fill("#ans", "2 weeks"); await enterTwice(p, 250);
-    assert.equal(await step(p), "spokeDate");
-    assert.equal(await p.evaluate(() => "spokeDate" in answers), false, "the next answer wasn't saved blank");
+    // The next question (since the first-time user review, whether you've spoken to the other party yet).
+    assert.equal(await step(p), "spokeYet");
+    assert.equal(await p.evaluate(() => "spokeYet" in answers), false, "the next answer wasn't saved blank");
     await p.context().close();
   });
   test("edge: the same on a text box and an email box, with no pause at all", async () => {
