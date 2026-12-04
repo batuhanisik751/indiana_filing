@@ -308,6 +308,8 @@ describe("Wages: hours that may be per week, given as per month", () => {
     await walk(p, "incomeKinds"); await answer(p, "wages"); await answer(p, "hourly"); await answer(p, "12.50");
     assert.equal(await step(p), "hoursPeriod");
     assert.equal(await p.textContent("#qneed"), "If you skip this, the next question asks for the hours per month.");
+    // The help says how a weekly number becomes a month's, as the form prints it: 40 a week is 173.33, not 173.
+    assert.match(await p.textContent("#qhelp"), /52 weeks divided by 12 months, to the hundredth of an hour\)\./);
     await p.click("#next");
     assert.equal(await p.textContent("#q"), "About how many hours are worked per month?");
   });

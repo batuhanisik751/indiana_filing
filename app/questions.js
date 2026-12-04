@@ -289,7 +289,7 @@ const fwIncomeSteps = sec => [
   { id: "hoursPeriod", sec, type: "choice", label: "Hours counted per week or per month", optional: true, showIf: a => listed(a.incomeKinds, "wages") && payEntered(a),
     need: "If you skip this, the next question asks for the hours per month.",
     q: "Do you know the hours worked per week or per month?",
-    help: "The form asks for hours per month. Many people know their hours per week instead. Pick the one you know, and a weekly number is changed into a monthly one for you (52 weeks divided by 12 months, to the nearest hour).",
+    help: "The form asks for hours per month. Many people know their hours per week instead. Pick the one you know, and a weekly number is changed into a monthly one for you (52 weeks divided by 12 months, to the hundredth of an hour).",
     options: [["week", "Per week"], ["month", "Per month"]] },
   // Holds the hours as typed: per week or per month, as hoursPeriod says (hoursPerMonth in form-fields.js). The id is
   // from when the form only asked per month, kept so saved answers still load.
