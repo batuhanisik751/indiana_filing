@@ -388,6 +388,10 @@ function nextSteps(key, a) {
     links: [SOURCES.proSup, SOURCES.smallClaims, SOURCES.debt, SOURCES.garnishment] });
 
   out.push({ title: "Get free help", short: "Indiana Legal Help's site lets you find free and low-cost legal help near you by ZIP code or county.", body: `Indiana Legal Help's site lets you find free and low-cost legal help near you by entering your ZIP code or county. ${HELP_DESK}`, links: [SOURCES.getHelp, SOURCES.helpDesk] });
+  // A court date that's coming, or a small claims or eviction case, where court can come before anything else: read after
+  // "twenty days" and the signing and fee steps, a hearing five days away looked like it could wait (BT130).
+  const courtAt = out.findIndex(x => x.title === "Go to every court date");
+  if (courtAt > 0 && (comingDay(a.courtDate) || smallClaims || eviction === true)) out.unshift(...out.splice(courtAt, 1));
   return out;
 }
 

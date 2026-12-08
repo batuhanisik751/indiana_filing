@@ -60,6 +60,8 @@ function triageResult(t) {
       "Your case is in small claims court. The Small Claims Manual says a Notice of Claim orders you to appear in court on its date, and that if you don't, the plaintiff can ask for a default judgment: a decision for them.",
       "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Indiana Legal Help's instructions call the Appearance the form that tells the court and the other party how to contact you.",
       ...(t.canGo === "no" ? ["You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date."] : []),
+      // Only under "What the sources say, in full" since e34ff6b, so someone unsure of the date wasn't told where it is (BT130).
+      ...(t.canGo === "unsure" ? ["Not sure about your court date? It is printed on your Notice of Claim, and you can look up your case at mycase.in.gov."] : []),
     ],
     facts: t.canGo === "unsure" ? [...SMALL_CLAIMS_FACTS,
       "Not sure about your court date? It is printed on your Notice of Claim. You can also look up your case at mycase.in.gov, and Indiana's court staff page says staff can give you information from your case file, including when your next court hearing is."]
@@ -75,15 +77,17 @@ function triageResult(t) {
   if (t.paper === "complaint") return {
     title: kindOf(t).complaint,
     lead: [
-      "A Complaint starts a lawsuit against you, Indiana Legal Help's Answer instructions say. They say you generally have twenty days to file your Answer once you've received it.",
+      // "it" read as the Answer, and nothing said a court date on the papers still stands (BT130).
+      "A Complaint starts a lawsuit against you, Indiana Legal Help's Answer instructions say. They say you generally have twenty days to file your Answer once you've received the Complaint.",
       "In the Answer, they say, you tell the court which parts of the Complaint you agree with, disagree with, or aren't sure about. The Appearance tells the court and the other party how to contact you.",
+      "If your papers also give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it.",
     ],
     facts: [
       "Indiana Legal Help's Answer instructions define a Complaint as the official legal document filed by the plaintiff to start a civil lawsuit against you.",
       "Indiana Legal Help says its Answer form is for people being sued in superior or circuit court, that Answers are not usually filed in small claims court or family court, and that the court might decide the case without you if you don't file an Answer when you're required to.",
       "Its Answer instructions say you generally have twenty days to file your Answer once you've received the complaint.",
     ],
-    sources: [SOURCES.answerTopic, SOURCES.answerInstructions],
+    sources: [SOURCES.answerTopic, SOURCES.answerInstructions, SOURCES.newDate],
     choices: [["respond", "Fill out the Appearance and Answer", "The official forms for responding to a complaint."],
               ["continuance", "I need to ask the court to move a court date", "Fills the official Appearance and Verified Motion for Continuance."]],
   };

@@ -120,3 +120,37 @@ describe("BT118. The fee waiver step says what the motion swears, not \"or pay o
     assert.match(s.body, /either let you file without paying fees and costs up front, or have you pay part of the filing fee to the clerk within 20 days/);
   });
 });
+
+describe("BT130. A court date comes before \"twenty days\" and the signing steps", () => {
+  // An eviction Complaint with a hearing 5 days out had "Check your deadline ... twenty days" as step 1 and the court
+  // date as step 6; on the Notice of Claim paths it was step 5, after Sign, File, Fee and Copy.
+  const titles = () => p.evaluate(() => nextSteps(sitKey, visibleAnswers()).map(x => x.title));
+  const inDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  test("an Answer with a court date in 5 days starts with it", async () => {
+    await inject(p, "respond", { courtDate: inDays(5) });
+    assert.equal((await titles())[0], "Go to every court date");
+    assert.ok((await titles()).includes("Check your deadline"));
+  });
+  test("a small claims Appearance starts with it, even with no date entered", async () => {
+    await inject(p, "appearance", { caseNumber: "02D01-2611-SC-001234", courtDate: "" });
+    assert.equal((await titles())[0], "Go to every court date");
+  });
+  test("edge: with no date and not small claims or eviction, the deadline still comes first; a passed date isn't moved", async () => {
+    await inject(p, "respond", { courtDate: "" });
+    assert.equal((await titles())[0], "Check your deadline");
+    await inject(p, "respond", { courtDate: inDays(-3) });
+    assert.equal((await titles())[0], "Check your deadline");
+  });
+  test("the Complaint screen says \"the Complaint\", not \"it\", and that a court date on the papers stands", async () => {
+    await p.evaluate(() => { triage = { kind: "debt", paper: "complaint" }; mode = "triage"; render(); });
+    const lead = await p.$$eval(".lead p", ps => ps.map(x => x.textContent));
+    assert.equal(lead[0], "A Complaint starts a lawsuit against you, Indiana Legal Help's Answer instructions say. They say you generally have twenty days to file your Answer once you've received the Complaint.");
+    assert.equal(lead[2], "If your papers also give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it.");
+    assert.ok(await p.locator('a[href*="new-court-date"], a', { hasText: "How to Ask for a New Court Date" }).count() > 0);
+  });
+  test("unsure about going on the date, the small claims screen says where the date is, before the choices", async () => {
+    await p.evaluate(() => { triage = { kind: "smallclaims", canGo: "unsure" }; mode = "triage"; render(); });
+    const lead = await p.$$eval(".lead p", ps => ps.map(x => x.textContent));
+    assert.ok(lead.includes("Not sure about your court date? It is printed on your Notice of Claim, and you can look up your case at mycase.in.gov."), lead.join(" / "));
+  });
+});

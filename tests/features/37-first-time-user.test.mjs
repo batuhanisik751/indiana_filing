@@ -128,8 +128,9 @@ describe("\"What fits\" screens: a short plain lead, the choices next, and the s
   test("a complaint: the twenty days, and what the Answer and the Appearance are, in the instructions' words", async () => {
     await result("debt", "complaint");
     assert.deepEqual(await lead(), [
-      "A Complaint starts a lawsuit against you, Indiana Legal Help's Answer instructions say. They say you generally have twenty days to file your Answer once you've received it.",
+      "A Complaint starts a lawsuit against you, Indiana Legal Help's Answer instructions say. They say you generally have twenty days to file your Answer once you've received the Complaint.",
       "In the Answer, they say, you tell the court which parts of the Complaint you agree with, disagree with, or aren't sure about. The Appearance tells the court and the other party how to contact you.",
+      "If your papers also give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it.",
     ]);
   });
   test("edge: the leads read far more plainly than the sources' full words did", async () => {
