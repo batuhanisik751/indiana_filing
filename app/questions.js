@@ -290,7 +290,9 @@ const PAY_PERIODS = {
 const payEntered = a => salaried(a) ? toNum(a.payAmount) > 0 : toNum(a.hourlyRate) > 0;
 const fwIncomeSteps = sec => [
   { id: "incomeKinds", sec, type: "checks", label: "Kinds of income", optional: true,
-    q: "Which kinds of income does your household get each month?",
+    // In the form's words: item 6 is the income of the people you support, and the instructions call the wages "your hourly
+    // pay" (BT119). Someone you live with but don't support isn't counted.
+    q: "Which kinds of income do you and the people you support get each month?",
     help: "Choose every one that applies, for you and the people you financially support. The next questions ask the amount for each one you choose.",
     need: "If you skip this, you'll be asked about every kind of income.",
     options: [["wages", "Wages from work"], ...INCOME.map(([id, label]) => [id, label]), ["none", "None of these"]] },

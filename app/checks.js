@@ -622,9 +622,9 @@ function runChecks() {
   vis.forEach(s => {
     if (handled.has(s.id) || (s.optional && !chosenKind(s, a))) return;
     if (empty(a[s.id])) flags.push({ level: "missing", title: s.label, fix: s.id, blank: true, ...(s.optional
-      ? { why: s.id === "hourlyRate" ? "You said your household gets wages, but no hourly wage is entered, so wages aren't counted in Total Income on this sworn form. Enter the hourly wage, or uncheck Wages from work in the list of kinds of income."
-        : s.id === "payAmount" ? "You said your household gets wages, but no pay is entered, so wages aren't counted in Total Income on this sworn form. Enter the pay, or uncheck Wages from work in the list of kinds of income."
-        : s.kind[0] === "incomeKinds" ? "You said your household gets this, but no amount is entered, so it isn't counted in Total Income on this sworn form. Enter the monthly amount, or uncheck it in the list of kinds of income."
+      ? { why: s.id === "hourlyRate" ? "You said you or someone you support gets wages, but no hourly wage is entered, so wages aren't counted in Total Income on this sworn form. Enter the hourly wage, or uncheck Wages from work in the list of kinds of income."
+        : s.id === "payAmount" ? "You said you or someone you support gets wages, but no pay is entered, so wages aren't counted in Total Income on this sworn form. Enter the pay, or uncheck Wages from work in the list of kinds of income."
+        : s.kind[0] === "incomeKinds" ? "You said you or someone you support gets this, but no amount is entered, so it isn't counted in Total Income on this sworn form. Enter the monthly amount, or uncheck it in the list of kinds of income."
         : "You said your household pays this, but no amount is entered, so it isn't counted in Total Expenses on this sworn form. Enter the monthly amount, or uncheck it in the list of expenses." }
       : blankWhy(s)) });
   });

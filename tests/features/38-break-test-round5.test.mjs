@@ -442,3 +442,21 @@ describe("BT120. An amount for a kind you checked says it's needed, as the summa
     assert.equal(await p.textContent("#qneed"), "Optional. Leave this blank if none.");
   });
 });
+
+describe("BT119. Fee waiver income is asked in the form's words: you and the people you support", () => {
+  // Item 6 of the sworn motion is "the combined income of all persons I am responsible for supporting"; the question
+  // asked about the household, so someone could add the pay of an adult they live with but don't support.
+  test("the question, and the flags for a checked kind left blank, say you and the people you support", async () => {
+    await inject(p, "feewaiver", { incomeKinds: "wages,ssi", expenseKinds: "none", payType: "hourly", hourlyRate: "", ssi: "" });
+    await jump(p, "incomeKinds");
+    assert.equal(await p.textContent("#q"), "Which kinds of income do you and the people you support get each month?");
+    assert.match((await flagsFor(p, "hourlyRate"))[0], /^missing\|Wages per hour\|You said you or someone you support gets wages, but no hourly wage is entered/);
+    assert.match((await flagsFor(p, "ssi"))[0], /\|You said you or someone you support gets this, but no amount is entered/);
+    assert.doesNotMatch((await p.evaluate(() => runChecks().map(f => f.why).join(" "))), /your household gets/);
+  });
+  test("edge: expenses stay the household's, as item 8 says \"Our expenses\"", async () => {
+    await inject(p, "feewaiver", { incomeKinds: "none", expenseKinds: "food", food: "" });
+    await jump(p, "expenseKinds");
+    assert.equal(await p.textContent("#q"), "Which of these does your household pay each month?");
+  });
+});

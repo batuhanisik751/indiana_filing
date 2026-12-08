@@ -66,7 +66,7 @@ const SITUATIONS = {
     pick: "I'm starting a case and can't afford the filing fee",
     blurb: "Fills the official fee waiver forms. Indiana Legal Help says filing fees are generally charged only when a case is started. Not for family law cases, which have their own form.",
     title: "Fee waiver",
-    bring: "Have your household's monthly income and expenses, and how much you have in the bank.",
+    bring: "Have the monthly income and expenses of you and the people you support, and how much you have in the bank.",
     ready: [
       ["The county where you'll file, and the kind of court and case if you know them", "The instructions say to leave the court type and the case type blank if you don't know them.", READY_SRC.fw(1)],
       ["The name of the other person in your case, if there is one", "The instructions say to leave it blank if no other person is involved, like in a name change.", READY_SRC.fw(1)],

@@ -254,7 +254,7 @@ describe("Wages: paid a salary or by the job", () => {
   });
   test("edge: wages checked with no pay entered asks for the pay, not an hourly wage", async () => {
     await inject(p, "feewaiver", { ...WAGES, payType: "salary", payPeriod: "month", payAmount: "", hourlyRate: "" });
-    assert.match((await flagsFor(p, "payAmount"))[0] || "", /^missing\|Pay before taxes\|You said your household gets wages, but no pay is entered/);
+    assert.match((await flagsFor(p, "payAmount"))[0] || "", /^missing\|Pay before taxes\|You said you or someone you support gets wages, but no pay is entered/);
     assert.deepEqual(await flagsFor(p, "hourlyRate"), []);
     assert.equal(await scoreMatchesFlags(p), true);
   });

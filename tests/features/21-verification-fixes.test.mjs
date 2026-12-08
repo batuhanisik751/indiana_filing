@@ -127,7 +127,7 @@ describe("VF2: fee waiver flags agree with each other when a checked kind has no
     await inject(p, "feewaiver", { incomeKinds: "wages", hourlyRate: "", monthlyHours: "", expenseKinds: "none" });
     const f = await incomeFlags(p);
     assert.equal(f.length, 1, f.join("\n"));
-    assert.match(f[0], /^missing\|hourlyRate\|You said your household gets wages, but no hourly wage is entered, so wages aren't counted in Total Income on this sworn form\. Enter the hourly wage, or uncheck Wages from work in the list of kinds of income\.$/);
+    assert.match(f[0], /^missing\|hourlyRate\|You said you or someone you support gets wages, but no hourly wage is entered, so wages aren't counted in Total Income on this sworn form\. Enter the hourly wage, or uncheck Wages from work in the list of kinds of income\.$/);
     assert.equal(await scoreMatchesFlags(p), true);
     await p.context().close();
   });
