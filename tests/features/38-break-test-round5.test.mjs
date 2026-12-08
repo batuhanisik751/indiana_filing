@@ -154,3 +154,15 @@ describe("BT130. A court date comes before \"twenty days\" and the signing steps
     assert.ok(lead.includes("Not sure about your court date? It is printed on your Notice of Claim, and you can look up your case at mycase.in.gov."), lead.join(" / "));
   });
 });
+
+describe("BT131. The small claims screen says the Appearance is a form, separate from going to court", () => {
+  // "a Notice of Claim orders you to appear in court on its date", then "the Appearance the form that tells the court
+  // ... how to contact you": the same word for two things, so filling out the form could seem to count as appearing.
+  test("on the small claims and eviction Notice of Claim screens", async () => {
+    for (const triageIs of [{ kind: "smallclaims", canGo: "yes" }, { kind: "eviction", paper: "notice", canGo: "yes" }]) {
+      await p.evaluate(t => { triage = t; mode = "triage"; render(); }, triageIs);
+      const lead = await p.$$eval(".lead p", ps => ps.map(x => x.textContent));
+      assert.match(lead[1], /Its instructions call the Appearance a form that tells the court and the other party how to contact you: filing it is separate from going to court on your Notice of Claim's date\.$/, JSON.stringify(triageIs));
+    }
+  });
+});

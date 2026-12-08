@@ -110,7 +110,7 @@ describe("\"What fits\" screens: a short plain lead, the choices next, and the s
     await result("smallclaims", null, "yes");
     assert.deepEqual(await lead(), [
       "Your case is in small claims court. The Small Claims Manual says a Notice of Claim orders you to appear in court on its date, and that if you don't, the plaintiff can ask for a default judgment: a decision for them.",
-      "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Indiana Legal Help's instructions call the Appearance the form that tells the court and the other party how to contact you.",
+      "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Its instructions call the Appearance a form that tells the court and the other party how to contact you: filing it is separate from going to court on your Notice of Claim's date.",
     ]);
   });
   test("the choices come before the sources' full words, which are closed under More, with every source still linked", async () => {

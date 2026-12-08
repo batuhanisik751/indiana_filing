@@ -58,7 +58,9 @@ function triageResult(t) {
     // read at grade 12 to 15, and the choices were two phone screens down).
     lead: [
       "Your case is in small claims court. The Small Claims Manual says a Notice of Claim orders you to appear in court on its date, and that if you don't, the plaintiff can ask for a default judgment: a decision for them.",
-      "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Indiana Legal Help's instructions call the Appearance the form that tells the court and the other party how to contact you.",
+      // "Appearance" next to "appear in court" read as one thing: filling out the form could seem to count as going (BT131).
+      // Whether to say outright that it doesn't replace going is left for OJA to word.
+      "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Its instructions call the Appearance a form that tells the court and the other party how to contact you: filing it is separate from going to court on your Notice of Claim's date.",
       ...(t.canGo === "no" ? ["You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date."] : []),
       // Only under "What the sources say, in full" since e34ff6b, so someone unsure of the date wasn't told where it is (BT130).
       ...(t.canGo === "unsure" ? ["Not sure about your court date? It is printed on your Notice of Claim, and you can look up your case at mycase.in.gov."] : []),
