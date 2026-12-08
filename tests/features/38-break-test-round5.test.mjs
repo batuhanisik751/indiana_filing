@@ -999,3 +999,58 @@ describe("BT141. Small text bugs and lost sources", () => {
     assert.ok(await p.evaluate(() => [...document.querySelectorAll("#app details.more a")].some(a => a.href === LINKS.continuanceInstructions)));
   });
 });
+
+describe("BT146. Smaller gaps in the wage checks", () => {
+  const WAGES = { incomeKinds: "wages", expenseKinds: "none", payType: "hourly", hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "160" };
+  const field = (q, label) => q.evaluate(l => SITUATIONS.feewaiver.fields(visibleAnswers()).find(r => r.label === l), label);
+  const whys = (q, re) => q.evaluate(src => runChecks().filter(f => new RegExp(src).test(f.title)).map(f => f.why), re);
+  test("an hourly wage of 12.555, which the summary shows as Left blank, isn't printed as 12.56", async () => {
+    await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.555" });
+    const r = await field(p, "Wages per hour");
+    assert.equal(r.value, "Left blank");
+    assert.deepEqual(r.pdf.map(x => x.value), [""]);
+  });
+  test("edge: 12.50 still prints", async () => {
+    await inject(p, "feewaiver", WAGES);
+    assert.deepEqual((await field(p, "Wages per hour")).pdf.map(x => x.value), ["12.50"]);
+  });
+  test("123456789 typed as hours is flagged as private information, like an amount", async () => {
+    await inject(p, "feewaiver", { ...WAGES, monthlyHours: "123456789" });
+    const w = await whys(p, "^Private information: Hours worked$");
+    assert.equal(w.length, 1);
+    assert.match(w[0], / It will print on the form until you remove it\./);
+  });
+  test("pay per year, or hours per week, that look private say only what's worked out from them prints", async () => {
+    await inject(p, "feewaiver", { ...WAGES, payType: "salary", payAmount: "123456789", payPeriod: "year", hourlyRate: "" });
+    const [w] = await whys(p, "^Private information: Pay");
+    assert.match(w, /It isn't printed as typed, but the figures worked out from it print on this sworn form until you remove it\./);
+    await inject(p, "feewaiver", { ...WAGES, hoursPeriod: "week", monthlyHours: "123456789" });
+    assert.match((await whys(p, "^Private information: Hours worked$"))[0], /It isn't printed as typed/);
+    await inject(p, "feewaiver", { ...WAGES, payType: "salary", payAmount: "123456789", payPeriod: "month", hourlyRate: "" });
+    assert.match((await whys(p, "^Private information: Pay"))[0], /It will print on the form until you remove it\./);
+  });
+  test("40 hours a month is flagged, says to choose Per month again if it's right, and doing so clears it, until the hours change", async () => {
+    const q = await fresh();
+    await q.click("#savePref");
+    await inject(q, "feewaiver", { ...WAGES, monthlyHours: "40" });
+    await q.evaluate(() => { mode = "summary"; render(); });
+    const hours = () => q.evaluate(() => runChecks().filter(f => f.title === "Hours worked").map(f => f.why));
+    assert.match((await hours())[0], /If 40 a month is right, choose Per month again\.$/);
+    await editAnswer(q, "hoursPeriod");
+    await q.locator('input[name=ans][value="month"]').check({ force: true }); await q.click("#next");
+    assert.equal(await q.evaluate(() => mode), "summary");
+    assert.deepEqual(await hours(), []);
+    // Kept in the saved copy, and after a reload.
+    assert.equal(await q.evaluate(k => JSON.parse(localStorage.getItem(k)).hoursMonthFor, SAVED), "40");
+    await q.reload(); await q.waitForSelector("#app h1"); await q.click("#resume");
+    assert.deepEqual(await hours(), []);
+    await q.evaluate(() => { answers.monthlyHours = "45"; });
+    assert.equal((await hours()).length, 1);
+    await q.context().close();
+  });
+  test("How this tool checks names the 0-hours salary check, and says pay before taxes is checked by its hourly figure", async () => {
+    const says = await p.evaluate(() => CHECKS_HOW.find(c => c.title === "Amounts").says);
+    assert.match(says, /\$100,000 or more \(pay before taxes is checked by what it works out to per hour instead\)/);
+    assert.match(says, /0 hours worked with a salary or pay by the job, which leaves the wages per hour blank/);
+  });
+});

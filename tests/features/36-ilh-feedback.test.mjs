@@ -285,12 +285,12 @@ describe("Wages: hours that may be per week, given as per month", () => {
     await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "40" });
     const [flag] = (await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod")));
     assert.equal(flag.level, "check");
-    assert.equal(flag.why, "40 hours a month is about 9 hours a week, and this number goes into the wages on this sworn form. If 40 is the hours worked per week, choose Per week, so the form counts about 173 hours a month.");
+    assert.equal(flag.why, "40 hours a month is about 9 hours a week, and this number goes into the wages on this sworn form. If 40 is the hours worked per week, choose Per week, so the form counts about 173 hours a month. If 40 a month is right, choose Per month again."); // BT146
     assert.equal(await scoreMatchesFlags(p), true);
   });
   test("edge: the same when the per-week question was skipped, and on a salary", async () => {
     await inject(p, "feewaiver", { ...WAGES, hourlyRate: "12.50", hoursPeriod: "", monthlyHours: "40" });
-    assert.equal((await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod").length)), 1);
+    assert.match((await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod").map(f => f.why))).join(), /If 40 a month is right, choose Per month\.$/); // skipped: not "again" (BT146)
     await inject(p, "feewaiver", { ...WAGES, payType: "salary", payPeriod: "month", payAmount: "3000", hoursPeriod: "month", monthlyHours: "40" });
     assert.equal((await p.evaluate(() => runChecks().filter(f => f.fix === "hoursPeriod").length)), 1);
   });

@@ -90,6 +90,8 @@ function save(step) {
   // Saving an answer (or, for an optional question, choosing to leave it blank) clears "I'm not sure".
   if (!empty(answers[step.id]) || (step.optional && returnToSummary)) delete unsure[step.id];
   if (step.type === "money" || step.type === "number") answers[step.id] = cleanNum(v);
+  // Per month chosen again once the hours are in: the answer to "60 or fewer hours a month may be per week" (BT146).
+  if (step.id === "hoursPeriod") hoursMonthFor = v === "month" && isNum(answers.monthlyHours) ? String(toNum(answers.monthlyHours)) : null;
   clearedContact = clearedContact.filter(k => k !== step.id);
   grewBy(neededBefore);
   const vis = visible();

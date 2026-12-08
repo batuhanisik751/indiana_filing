@@ -16,6 +16,7 @@ let pendingFocus = null; // a Fix button to focus once the PDF check finishes
 let editOriginal = null; // the answer before an edit from the summary, for Cancel
 let inlineEdit = null;   // an answer being changed in place on the summary: { id, nth, value, erased, err }
 let caseConfirmFor = null; // the county and court the case number confirmation was answered for
+let hoursMonthFor = null;  // hours a month of 60 or fewer that Per month was chosen again for (BT146)
 let triageHist = [];     // earlier sorting answers, for Back
 let triageBeforeEdit = null; // sorting answers before "Change these answers"
 const app = document.getElementById("app");
@@ -23,7 +24,7 @@ const app = document.getElementById("app");
 // Forget every answer in this tab. (clearSaved() deletes the saved copy.)
 function resetAnswers() {
   sitKey = null; steps = []; answers = {}; unsure = {}; triage = {}; triagePrev = {}; triageHist = []; triageTouched = false; triageBeforeEdit = null; triageFromSummary = false; fromTriage = false; fromNotSure = false;
-  savedHere = true; saveOk = true; copyKept = {}; notSureFromKind = false; whereOpen = false; openMore.clear(); caseConfirmFor = null;
+  savedHere = true; saveOk = true; copyKept = {}; notSureFromKind = false; whereOpen = false; openMore.clear(); caseConfirmFor = null; hoursMonthFor = null;
   editOriginal = null; inlineEdit = null; fixNth = 0; clearedContact = []; editErased = null; reloadedEdit = null; icsEvents = {};
   cur = 0; returnToSummary = false; lastEdited = null; draft = null; followUps = []; fixFrom = null; otherTab = false; pickedOther = false;
   pdfState = { key: null, result: null, error: false, busy: false };

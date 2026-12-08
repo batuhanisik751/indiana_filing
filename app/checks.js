@@ -185,7 +185,7 @@ const CHECKS_HOW = [
   { title: "Your request", forms: ["continuance"],
     says: "That the time you need is days or weeks, not a date, and whether you've said when you spoke to the other party and whether they agreed, and a date for that talk that's in the future (items 4 and 6 of the Verified Motion for Continuance; item 6 says the talk already happened).", src: () => [CHECK_SRC.cont] },
   { title: "Amounts", forms: ["feewaiver"],
-    says: "Amounts that aren't numbers, unusually high ones ($100,000 or more, wages of $100 an hour or more, including pay that works out to that, more than 168 hours a week or 744 hours a month), 60 or fewer hours a month, which may be hours per week, and income or expenses left out of this sworn form.", src: () => [CHECK_SRC.fw] },
+    says: "Amounts that aren't numbers; unusually high ones: $100,000 or more (pay before taxes is checked by what it works out to per hour instead), wages of $100 an hour or more, including pay that works out to that, and more than 168 hours a week or 744 hours a month; 0 hours worked with a salary or pay by the job, which leaves the wages per hour blank; 60 or fewer hours a month, which may be hours per week; and income or expenses left out of this sworn form.", src: () => [CHECK_SRC.fw] },
   { title: "Certificate of Service", forms: CASE_FORMS_HOW,
     says: "Who got a copy, how and when; that how you sent it fits the form's printed wording and how you're filing; and a service date before the date you sign.", src: () => [RULES.tr5] },
   { title: "Email", forms: ["respond", "appearance", "continuance", "feewaiver"],
@@ -267,9 +267,12 @@ function runChecks() {
 
   // These print on a public form, so they come first.
   // Amount boxes too: a 9-digit "amount" may be a Social Security number, and it would print on a sworn form.
-  vis.filter(s => s.type === "text" || s.type === "textarea" || s.type === "tel" || s.type === "email" || s.type === "money").forEach(s => {
+  // Number boxes too: 123456789 hours printed as typed (BT146).
+  vis.filter(s => ["text", "textarea", "tel", "email", "money", "number"].includes(s.type)).forEach(s => {
     const v = String(a[s.id] ?? "");
-    if (s.type === "money" && !validNum(s, v)) return; // an amount that can't print has its own flag below
+    if ((s.type === "money" || s.type === "number") && !validNum(s, v)) return; // a number that can't print has its own flag below
+    // Pay other than per month, and hours per week, print only as the figures worked out from them (BT146).
+    const worked = (s.id === "payAmount" && a.payPeriod !== "month") || (s.id === "monthlyHours" && a.hoursPeriod === "week");
     // A phone or fax box only gets the number-shape checks. In a case number box, real case numbers are set aside first.
     // A good or foreign phone number isn't an account number, however long.
     // A good or foreign phone number isn't private, but what's typed after it can be (BT74).
@@ -280,7 +283,7 @@ function runChecks() {
     // hit: the part of the answer it's about (see privateSpans), selected when the person fixes it.
     // Its own level, not "check": Access to Court Records Rule 5 says to take it out or file it the confidential way (BT126).
     if (kind) flags.push({ level: "private", title: `Private information: ${s.label}`, fix: s.id, link: RULES.acr5, hit: privateSpans(v, kindOf, CASE_NUMBER_BOXES.test(s.id) ? caseTokens(v) : []),
-      why: `${PRIVATE_WHAT[kind]} It will print on the form until you remove it. Access to Court Records Rule 5 says to take these out of court papers unless the case needs them. If yours does, the rule requires filing it on green paper (or as a confidential document if e-filed), plus a copy that leaves it out and an ACR Form.` });
+      why: `${PRIVATE_WHAT[kind]} ${worked ? "It isn't printed as typed, but the figures worked out from it print on this sworn form until you remove it." : "It will print on the form until you remove it."} Access to Court Records Rule 5 says to take these out of court papers unless the case needs them. If yours does, the rule requires filing it on green paper (or as a confidential document if e-filed), plus a copy that leaves it out and an ACR Form.` });
   });
 
   if (has("caseNumber")) {
@@ -569,9 +572,9 @@ function runChecks() {
       flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "The form lists wages as dollars per hour times hours per month. With 0 hours worked, the wages per hour can't be worked out, so that line stays blank on this sworn form. Enter the hours worked." });
     // A weekly number given as monthly counts about a quarter of the wages (Indiana Legal Help's review: 40 typed as
     // hours per month). Few hours a month can be right, so this only asks.
-    else if (has("monthlyHours") && a.hoursPeriod !== "week" && !periodUnsure(a) && toNum(a.monthlyHours) > 0 && toNum(a.monthlyHours) <= 60) {
+    else if (has("monthlyHours") && a.hoursPeriod !== "week" && !periodUnsure(a) && toNum(a.monthlyHours) > 0 && toNum(a.monthlyHours) <= 60 && hoursMonthFor !== String(toNum(a.monthlyHours))) {
       const n = toNum(a.monthlyHours);
-      flags.push({ level: "check", title: "Hours worked", fix: "hoursPeriod", why: `${n} hours a month is about ${Math.round(n * 12 / 52)} hours a week, and ${hoursGo}. If ${n} is the hours worked per week, choose Per week, so the form counts about ${Math.round(n * 52 / 12)} hours a month.` });
+      flags.push({ level: "check", title: "Hours worked", fix: "hoursPeriod", why: `${n} hours a month is about ${Math.round(n * 12 / 52)} hours a week, and ${hoursGo}. If ${n} is the hours worked per week, choose Per week, so the form counts about ${Math.round(n * 52 / 12)} hours a month. If ${n} a month is right, choose Per month${a.hoursPeriod === "month" ? " again" : ""}.` });
     }
     vis.filter(s => s.type === "money" && s.id !== "hourlyRate" && s.id !== "payAmount" && validNum(s, a[s.id]) && toNum(a[s.id]) >= 100000).forEach(s =>
       flags.push({ level: "check", title: s.label, fix: s.id, why: `$${money(toNum(a[s.id]))} is unusually high for this sworn form. Check the number, including the decimal point.` }));

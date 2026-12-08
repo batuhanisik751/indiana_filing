@@ -250,7 +250,8 @@ function feeWaiverFields(a) {
             : rateWait && rateWait !== waitOn ? WAGES_WAIT[rateWait] : "Left blank", hasWages ? rateWait || "payAmount" : "payAmount",
           [{ t: "text", name: "HourlyRate", value: hasWages && !rateWait && hoursPerMonth(a) > 0 ? money(payRateCents(a) / 100) : "" }]) }
       : f(FORM.fwMotion, "Wages per hour", isAmount(a.hourlyRate) ? `$${amountOrBlank(a.hourlyRate)}` : "Left blank", "hourlyRate",
-          [{ t: "text", name: "HourlyRate", value: moneyOrBlank(a.hourlyRate) }]),
+          // Not moneyOrBlank: 12.555 printed "12.56" while the summary said Left blank and the hours disappeared (BT146).
+          [{ t: "text", name: "HourlyRate", value: amountOrBlank(a.hourlyRate) }]),
     // Per week, the form gets the month's hours, worked out, so the row can't be changed on the form itself either.
     ...(hasWages ? [weekly
       ? { from: ["hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Hours per month (worked out from hours per week)", `${hoursPerMonth(a)} (${toNum(a.monthlyHours)} a week)`, "monthlyHours",
