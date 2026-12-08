@@ -211,6 +211,11 @@ function scrollToSelection(el) {
   copy.remove();
   el.scrollTop = Math.max(0, top - Math.max(0, (el.clientHeight - height) / 2));
 }
+// A long "More" right above the answers opens only when tapped or clicked, as the ready list and the word list do (BT8).
+// Opened by the mouse resting on it, the defenses' seven examples (1,575 characters) moved the answer box 1,013px down a
+// 900px window, so a click aimed at the box landed in them and typing went nowhere (BT151). The others are under 350.
+const longMore = step => [].concat(step.more || []).join(" ").length > 600;
+const shortWide = window.matchMedia ? matchMedia("(orientation: landscape) and (max-height: 500px)") : null;
 function renderStep() {
   const vis = visible();
   if (cur >= vis.length) cur = vis.length - 1;
@@ -275,7 +280,7 @@ function renderStep() {
     <p class="help" id="qhelp">${termify(step.help || "")}${step.link ? ` <a href="${step.link.href}" target="_blank" rel="noopener">${esc(step.link.text)}</a>.` : ""}</p>
     ${step.more ? moreHtml(Array.isArray(step.more) // a list: its first line leads into the rest
       ? `<p class="help">${termify(step.more[0])}</p><ul class="facts">${step.more.slice(1).map(x => `<li>${termify(x)}</li>`).join("")}</ul>`
-      : `<p class="help">${termify(step.more)}</p>`, "More", `q:${step.id}`, { bodyId: "qmore" }) : ""}
+      : `<p class="help">${termify(step.more)}</p>`, "More", `q:${step.id}`, { bodyId: "qmore", cls: longMore(step) ? "nohover" : "" }) : ""}
     <div class="termbox" id="termbox" hidden></div>
     ${cur === 0 && !returnToSummary ? readyHtml(sitKey) : ""}
     ${input}
@@ -318,13 +323,15 @@ function renderStep() {
   wireTerms();
   // E2: focus the chosen answer, not just the first option.
   // Without moving the page: on a small screen, scrolling to the box would hide the question itself.
-  // With bigger text, a new question starts just past the header, so the question is what's on screen.
+  // With bigger text, or on a phone turned sideways (a screen 500px tall or less, wider than tall), a new question starts
+  // just past the header, so the question is what's on screen: sideways, the header took 109 of 375px and the answer
+  // started in the bottom 40px, or below, on 77 of 117 questions (BT151). Scrolling up shows the header.
   // Safari scrolls a focused choice into view in the next frame all the same, so the place is set again then.
   // That place is where the page was put last: below, it's moved to a selected part of the answer (BT59).
   const el = app.querySelector("input[name=ans]:checked") || app.querySelector("#ans, input[name=ans]");
   let placed = 0;
   if (el) {
-    placed = look.size ? Math.max(0, app.getBoundingClientRect().top + window.scrollY - 8) : 0;
+    placed = look.size || shortWide?.matches ? Math.max(0, app.getBoundingClientRect().top + window.scrollY - 8) : 0;
     el.focus({ preventScroll: true }); window.scrollTo(0, placed);
     requestAnimationFrame(() => { if (document.activeElement === el && Math.abs(window.scrollY - placed) > 1) window.scrollTo(0, placed); });
   }

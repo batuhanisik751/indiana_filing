@@ -1139,3 +1139,63 @@ describe("BT152. Screen readers don't hear the arrow on every More", () => {
     assert.match(await p.evaluate(() => getComputedStyle(document.querySelector("details.more > summary"), "::after").content), /›/);
   });
 });
+
+describe("BT151. Answer boxes on screen with a phone sideways, and the long More doesn't open on hover", () => {
+  // Each question of a form, drawn as the app draws it: where its answer starts, and how far down the page is.
+  const screens = (q, key) => q.evaluate(async key => {
+    const out = [];
+    for (let i = 0; i < visible().length; i++) {
+      cur = i; mode = "step"; returnToSummary = false; render();
+      await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+      const el = app.querySelector(".opts, #ans, input[name=ans]");
+      out.push({ id: visible()[cur].id, top: el.getBoundingClientRect().top, y: scrollY, h: innerHeight, header: document.querySelector("header.top").getBoundingClientRect().bottom });
+    }
+    return out;
+  }, key);
+  test("667x375: a new question starts just past the header, so the answer is on screen on all but the 5 longest", async () => {
+    const q = await fresh({ viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true });
+    const low = [];
+    for (const key of ["respond", "appearance", "feewaiver", "continuance"]) {
+      await inject(q, key);
+      for (const s of await screens(q, key)) {
+        assert.ok(s.y > 0 && s.header <= 8, `${key}:${s.id} starts past the header`);
+        if (s.top > s.h - 40) low.push(`${key}:${s.id}`);
+      }
+    }
+    assert.ok(low.length <= 5, low.join(" "));
+    for (const id of ["spokeYet", "hoursPeriod", "monthlyHours", "payType"]) assert.ok(!low.some(x => x.endsWith(`:${id}`)), id);
+    // Scrolling up shows the header, with Get help.
+    await q.evaluate(() => scrollTo(0, 0));
+    assert.ok(await q.isVisible("#helpBtn"));
+    await q.context().close();
+  });
+  test("edge: a phone held upright and a computer still start each question at the top, header showing", async () => {
+    for (const viewport of [{ width: 375, height: 667 }, { width: 1280, height: 900 }]) {
+      const q = await fresh({ viewport });
+      await inject(q, "continuance");
+      for (const s of (await screens(q, "continuance")).slice(0, 6)) assert.equal(s.y, 0, `${viewport.width}: ${s.id}`);
+      await q.context().close();
+    }
+  });
+  test("computer: resting the mouse on the defenses More doesn't open it, so the box stays where it was; a click does", async () => {
+    const q = await fresh({ viewport: { width: 1280, height: 900 } });
+    await inject(q, "respond", { defenses: "" }); await jump(q, "defenses");
+    const box = await q.locator("#ans").boundingBox();
+    await q.hover('details[data-more="q:defenses"] > summary'); await q.waitForTimeout(700);
+    assert.equal(await q.$eval('details[data-more="q:defenses"]', d => d.open), false);
+    assert.equal((await q.locator("#ans").boundingBox()).y, box.y);
+    await q.mouse.click(box.x + 20, box.y + 20); await q.keyboard.type("Paid in full");
+    assert.equal(await q.inputValue("#ans"), "Paid in full");
+    await q.click('details[data-more="q:defenses"] > summary');
+    assert.equal(await q.$eval('details[data-more="q:defenses"]', d => d.open), true);
+    await q.context().close();
+  });
+  test("edge: a short More (Related cases) still opens on hover", async () => {
+    const q = await fresh({ viewport: { width: 1280, height: 900 } });
+    await inject(q, "respond"); await jump(q, "related");
+    await q.mouse.move(5, 5);
+    await q.hover('details[data-more="q:related"] > summary'); await q.waitForTimeout(700);
+    assert.equal(await q.$eval('details[data-more="q:related"]', d => d.open), true);
+    await q.context().close();
+  });
+});
