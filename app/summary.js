@@ -331,6 +331,7 @@ function renderSummary(rerender = false) {
     goFix(b.dataset.fix, where, where === "vals" ? +b.dataset.nth : [...app.querySelectorAll(`ul.flags [data-fix="${b.dataset.fix}"]`)].indexOf(b));
   });
   app.querySelectorAll("[data-ics]").forEach(b => b.onclick = () => downloadIcs(b.dataset.ics));
+  wireTerms(sitKey, true); // words in next steps can be tapped for their definitions (BT136)
   const save = document.getElementById("saveSteps");
   if (save) save.onclick = () => saveSteps(save);
   document.getElementById("toQuestions").onclick = () => { if (!okToDropInline()) return; returnToSummary = false; cur = visible().length - 1; mode = "step"; render(); };

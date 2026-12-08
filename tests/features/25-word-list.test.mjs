@@ -3,12 +3,16 @@
 // tap-a-term definitions.)
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { fresh, close, reset, pick, walk } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
 after(close);
-const TERMS = ["Plaintiff", "Defendant", "Complaint", "Answer", "Defenses", "Appearance", "Continuance", "Related cases", "Certificate of Service", "Perjury"];
+const TERMS = ["Plaintiff", "Defendant", "Complaint", "Answer", "Defenses", "Appearance", "Continuance", "Related cases", "Certificate of Service", "Perjury",
+  // From the Small Claims Manual's Definitions (BT136).
+  "Notice of Claim", "Default judgment", "Judgment", "Party", "Dismissal", "Proceedings supplemental"];
+const MANUAL = readFileSync(new URL("../sources/small-claims-manual.pdf", import.meta.url)).toString("base64");
 const openWords = async () => { await p.click("#helpBtn"); await p.click("#helpWords summary"); };
 // The official PDFs set some letter pairs as one glyph, which comes out of the text as another character
 // ("ti" as "H" or ">", "ft" as "S", "tt" as "O", "fi" as "ﬁ"), so a quote is matched allowing for those.
@@ -32,7 +36,7 @@ describe("Word list", () => {
     assert.equal(await p.$eval("#helpWords details", d => d.open), false);
     await p.click("#helpWords summary");
     assert.deepEqual(await p.$$eval("#helpWords dt", d => d.map(x => x.textContent)), TERMS);
-    assert.match(await p.textContent("#helpWords"), /What the official instructions say these words mean, word for word\./);
+    assert.match(await p.textContent("#helpWords"), /What official sources say these words mean, word for word\./);
   });
 
   test("each definition is in quotation marks and links the page of the official instructions it's from", async () => {
@@ -41,20 +45,28 @@ describe("Word list", () => {
     const dds = await p.$$eval("#helpWords dd", d => d.map(x => ({ text: x.textContent, href: x.querySelector("a").getAttribute("href"), target: x.querySelector("a").target })));
     assert.equal(dds.length, TERMS.length);
     for (const d of dds) {
-      assert.match(d.text, /^“[^“]+” Source: (Answer|Continuance) instructions, page \d/);
-      assert.ok(d.href.startsWith(`${LINKS.answerInstructions}#page=`) || d.href.startsWith(`${LINKS.continuanceInstructions}#page=`), d.href);
+      assert.match(d.text, /^“[^“]+” Source: ((Answer|Continuance) instructions|Small Claims Manual), page \d/);
+      assert.ok(d.href.startsWith(`${LINKS.answerInstructions}#page=`) || d.href.startsWith(`${LINKS.continuanceInstructions}#page=`) || d.href.startsWith("https://www.in.gov/courts/files/small-claims-manual.pdf#page="), d.href);
       assert.equal(d.target, "_blank");
     }
   });
 
   test("edge: every definition is word for word on the page it links", async () => {
     await reset(p);
-    const missing = await p.evaluate(async ([LOOSE]) => {
+    const missing = await p.evaluate(async ([LOOSE, MANUAL]) => {
       const loose = new Function(`return ${LOOSE}`)();
       await loadPreviewTools();
       const out = [];
+      // The Small Claims Manual's definitions are checked against the copy in tests/sources (BT136).
+      const manual = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(MANUAL), c => c.charCodeAt(0)) }).promise;
       // Each definition, and each form's own version of it (BT5).
       for (const g of GLOSSARY.flatMap(g => [g, ...Object.entries(g.alt || {}).map(([k, a]) => ({ term: `${g.term} (${k})`, ...termDef(g, k) }))])) {
+        if (g.src.href.includes("small-claims-manual")) {
+          const page = +g.src.href.split("#page=")[1];
+          const text = (await (await manual.getPage(page)).getTextContent()).items.map(x => x.str).join("").replace(/\s+/g, "");
+          if (!new RegExp(loose(g.says)).test(text)) out.push(`${g.term} (Manual page ${page})`);
+          continue;
+        }
         const packet = g.src.href.startsWith(LINKS.answerInstructions) ? "answerPacket" : "continuancePacket";
         await loadPdfTools(OFFICIAL[packet].file);
         const doc = await whereDoc(OFFICIAL[packet].file), page = +g.src.href.split("#page=")[1];
@@ -62,7 +74,7 @@ describe("Word list", () => {
         if (!new RegExp(loose(g.says)).test(text)) out.push(`${g.term} (page ${page})`);
       }
       return out;
-    }, [loose.toString()]);
+    }, [loose.toString(), MANUAL]);
     assert.deepEqual(missing, []);
   });
 

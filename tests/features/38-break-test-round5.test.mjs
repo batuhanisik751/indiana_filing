@@ -704,3 +704,45 @@ describe("BT127. What happens if you miss a date is up front on every path", () 
     assert.match(await p.textContent("#app"), /If your papers give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it\./);
   });
 });
+
+describe("BT136. Legal words can be tapped on the what-fits screens and next steps, and small claims is explained", () => {
+  const smallClaimsScreen = async q => {
+    await q.evaluate(() => { resetAnswers(); mode = "pick"; render(); });
+    await q.click('.pick[data-kind="smallclaims"]');
+    await q.locator('input[name=ans][value="yes"]').check({ force: true }); await q.click("#next");
+  };
+  test("small claims: tapping Notice of Claim in the lead shows the Small Claims Manual's definition right under that paragraph", async () => {
+    await smallClaimsScreen(p);
+    const words = await p.$$eval(".lead button.term", bs => bs.map(b => b.textContent));
+    assert.ok(words.includes("Notice of Claim") && words.includes("Appearance"), words.join(", "));
+    const b = p.locator(".lead button.term", { hasText: "Notice of Claim" }).first();
+    await b.click();
+    assert.equal(await b.getAttribute("aria-expanded"), "true");
+    assert.equal(await p.textContent("#termbox"), "Notice of Claim: “Written statement of a claim against the defendant that serves as a notice that the lawsuit has been filed and that the party is ordered to appear in court.” Source: Small Claims Manual, page 9 (opens in a new tab)");
+    assert.ok(await p.evaluate(() => document.getElementById("termbox").previousElementSibling.contains(document.querySelector('.lead button.term[aria-expanded="true"]'))), "right after its paragraph");
+  });
+  test("small claims: what small claims is, with its $10,000 limit, on the first screen's card and in the sources' words", async () => {
+    await smallClaimsScreen(p);
+    assert.match(await p.textContent("details.more ul.facts"), /The Small Claims Manual says that by Indiana law, small claims filed on or after July 1, 2021 are limited to cases asking for \$10,000 or less\./);
+    await p.evaluate(() => { resetAnswers(); mode = "pick"; render(); });
+    assert.match(await p.textContent('.pick[data-kind="smallclaims"]'), /The Small Claims Manual says small claims cases ask for \$10,000 or less\./);
+  });
+  test("next steps: a word in a step's line can be tapped, and its definition shows under that line", async () => {
+    await inject(p, "appearance", { caseNumber: "02D01-2611-SC-001234" });
+    const b = p.locator("ol.steps > li > p button.term", { hasText: /^judgment$/i }).first();
+    await b.click();
+    assert.match(await p.textContent("#termbox"), /^Default judgment: “Decision for the plaintiff when the defendant fails to appear in court\.”|^Judgment: “The decision of the court\.”/);
+    assert.ok(await p.evaluate(() => document.getElementById("termbox").previousElementSibling.contains(document.querySelector('button.term[aria-expanded="true"]'))), "right after its line");
+  });
+  test("edge: a \"third party\" isn't made a Party button, the Answer's Defenses aren't offered for small claims, and the word list says where each comes from", async () => {
+    const words = await p.evaluate(() => { const d = document.createElement("div"); d.innerHTML = termify("A third party may pay. The other party may not.", "sorting", {}); return [...d.querySelectorAll("button.term")].map(b => b.previousSibling.textContent.slice(-10) + "|" + b.textContent); });
+    assert.deepEqual(words, ["The other |party"]);
+    await smallClaimsScreen(p);
+    assert.equal(await p.locator("button.term", { hasText: /^defenses$/i }).count(), 0);
+    await p.click("#helpBtn");
+    const list = await p.textContent("#helpWords");
+    assert.match(list, /What official sources say these words mean, word for word\./);
+    assert.match(list, /Party“Any person suing or being sued\.” Source: Small Claims Manual, page 9/);
+    await p.click("#helpClose");
+  });
+});

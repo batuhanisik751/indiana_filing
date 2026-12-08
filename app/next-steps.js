@@ -550,10 +550,11 @@ function nextStepsHtml(key, a) {
     <p class="stepsave"><button class="link" id="saveSteps">Save or print these steps (PDF)</button> <small>Not a court form: don't file it.</small></p>
     <ol class="steps">${nextSteps(key, a).map(s => `
       <li><strong>${esc(s.title)}</strong>
-        <p>${esc(s.short || s.body)}</p>
+        <p>${termify(s.short || s.body, key, a)}</p>
         ${s.date ? `<div class="cal"><button class="link" data-ics="${s.date}">Add it to my calendar</button> <small class="calnote">Made on this device. Nothing is sent, and it says only "Court date".</small></div>` : ""}
-        ${s.short ? moreHtml(`<p>${esc(s.body)}</p>${srcs(s)}`, "More, with sources", `step:${s.title}`) : srcs(s)}
+        ${s.short ? moreHtml(`<p>${termify(s.body, key, a)}</p>${srcs(s)}`, "More, with sources", `step:${s.title}`) : srcs(s)}
       </li>`).join("")}
-    </ol>`;
+    </ol>
+    <div class="termbox" id="termbox" hidden></div>`;
 }
 window.appParts++;

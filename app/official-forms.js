@@ -44,13 +44,15 @@ const QUOTED = {
 const TERM_SRC = {
   answer: page => ({ text: `Answer instructions, page ${page}`, href: `${LINKS.answerInstructions}#page=${page}` }),
   cont: page => ({ text: `Continuance instructions, page ${page}`, href: `${LINKS.continuanceInstructions}#page=${page}` }),
+  // The Small Claims Manual's Definitions, pages 6 to 10 (updated 12/23/2025): words the instructions don't define (BT136).
+  manual: page => ({ text: `Small Claims Manual, page ${page}`, href: `https://www.in.gov/courts/files/small-claims-manual.pdf#page=${page}` }),
 };
 // Who each definition fits, by form and answers. The Answer instructions are written for someone being sued, so their
 // Plaintiff, Complaint and Answer ("suing you", "against you") fit only that person: not someone who started the case
 // (a continuance filed by the person who sued, or a fee waiver to start one). Defenses fit only the Answer. The fee
 // waiver's own forms say "There is no other party to serve", so the Certificate of Service doesn't fit it either.
-const SUED = (key, a) => key === "respond" || key === "appearance" || (key === "continuance" && a.role === "other");
-const CASE_FORMS_ONLY = key => key === "respond" || key === "appearance" || key === "continuance";
+const SUED = (key, a) => key === "sorting" || key === "respond" || key === "appearance" || (key === "continuance" && a.role === "other");
+const CASE_FORMS_ONLY = key => key === "sorting" || key === "respond" || key === "appearance" || key === "continuance";
 const ANY_FORM = () => true;
 const GLOSSARY = [
   { term: "Plaintiff", fits: SUED, match: /\bplaintiff(?:'s|s)?\b/i, src: TERM_SRC.answer(3),
@@ -65,7 +67,7 @@ const GLOSSARY = [
     says: "These are legal reasons why you should win the case or face reduced damages, even if some of the things the Plaintiff says in the Complaint are true. Important: You must list your defenses in this initial Answer. If you do not list them now, you may lose your right to use them later in the case." },
   { term: "Appearance", alt: { continuance: { src: TERM_SRC.cont(2), says: "This is the form that tells the court how to contact you if they need to." } }, fits: ANY_FORM, match: /\bAppearance\b/, src: TERM_SRC.answer(2),
     says: "This is the form that tells the court and the other party how to contact you if they need to." },
-  { term: "Continuance", fits: (key) => key === "continuance", match: /\bcontinuance\b/i, src: TERM_SRC.cont(3),
+  { term: "Continuance", fits: (key) => key === "continuance" || key === "sorting", match: /\bcontinuance\b/i, src: TERM_SRC.cont(3),
     says: "A \"Continuance\" is when a person asks the court to delay a trial or hearing. You can do this if you have a good reason, which you need to show by giving proof, like a written statement. These forms will give you the place to provide the written statement. The court will decide if it's okay to postpone the hearing." },
   { term: "Related cases", alt: { continuance: { src: TERM_SRC.cont(3) } }, fits: ANY_FORM, match: /\brelated cases?\b/i, src: TERM_SRC.answer(4),
     says: "Sometimes there can be other cases that have the same parties." },
@@ -73,6 +75,17 @@ const GLOSSARY = [
     says: "You are required to give a copy of every form you file with the court to every other person involved in the case. You must say when you gave them the copies and how you gave them the copies." },
   { term: "Perjury", alt: { continuance: { src: TERM_SRC.cont(3) } }, fits: ANY_FORM, match: /\bperjury\b/i, src: TERM_SRC.answer(3),
     says: "When a person makes a false statement under oath in the things they say in case documents or when they testify in court, when they know the statement is false or they don't believe the statement is true." },
+  // From the Small Claims Manual's Definitions (BT136). "Default judgment" comes before "Judgment", so the longer one is
+  // the button. A "third party" isn't a party to the case.
+  { term: "Notice of Claim", fits: ANY_FORM, match: /\bnotice of claim\b/i, src: TERM_SRC.manual(9),
+    says: "Written statement of a claim against the defendant that serves as a notice that the lawsuit has been filed and that the party is ordered to appear in court." },
+  { term: "Default judgment", fits: ANY_FORM, match: /\bdefault judgments?\b/i, src: TERM_SRC.manual(7),
+    says: "Decision for the plaintiff when the defendant fails to appear in court." },
+  { term: "Judgment", fits: ANY_FORM, match: /\bjudgments?\b/i, src: TERM_SRC.manual(8), says: "The decision of the court." },
+  { term: "Party", fits: ANY_FORM, match: /\bpart(?:y|ies)\b/i, notAfter: /\bthird\s+$/i, src: TERM_SRC.manual(9), says: "Any person suing or being sued." },
+  { term: "Dismissal", fits: ANY_FORM, match: /\bdismiss(?:al|ed|es)?\b/i, src: TERM_SRC.manual(8), says: "The removal of a claim from the court prior to a trial." },
+  { term: "Proceedings supplemental", fits: ANY_FORM, match: /\bproceedings supplemental\b/i, src: TERM_SRC.manual(9),
+    says: "A written filing asking the court to take steps to collect a judgment." },
 ];
 // A definition as the form being filled cites it: the continuance's own instructions say four of these words too.
 const termDef = (g, key) => ({ says: g.says, src: g.src, ...(g.alt && g.alt[key]) });

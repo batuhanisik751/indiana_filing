@@ -158,19 +158,26 @@ function termify(text, key = sitKey, a = answers) {
     if (!g.fits(key, a)) return;
     const every = new RegExp(g.match.source, g.match.flags.includes("g") ? g.match.flags : `${g.match.flags}g`);
     // The first time the word comes up as a word, not inside a button already made for a longer one.
-    const m = [...html.matchAll(every)].find(x => !DOC_NAME_AFTER.test(html.slice(x.index + x[0].length)) && !/<button[^>]*>[^<]*$/.test(html.slice(0, x.index)));
+    const m = [...html.matchAll(every)].find(x => !DOC_NAME_AFTER.test(html.slice(x.index + x[0].length)) && !/<button[^>]*>[^<]*$/.test(html.slice(0, x.index))
+      && !(g.notAfter && g.notAfter.test(html.slice(0, x.index))));
     if (m) html = `${html.slice(0, m.index)}<button type="button" class="term" data-term="${i}" aria-expanded="false" aria-controls="termbox">${m[0]}</button>${html.slice(m.index + m[0].length)}`;
   });
   return html;
 }
-function wireTerms() {
+// key: whose definitions (a form, or "sorting" before one is picked). follow: the definition shows right after the
+// paragraph or list the word is in, for screens with words in many places: the what-fits screens and next steps (BT136).
+function wireTerms(key = sitKey, follow = false) {
   const box = document.getElementById("termbox");
   if (!box) return;
   // Closing More closes a definition opened from inside it.
-  app.querySelectorAll("details.more").forEach(d => d.addEventListener("toggle", () => {
-    const shown = !d.open && d.querySelector('button.term[aria-expanded="true"]');
-    if (shown) { shown.setAttribute("aria-expanded", "false"); box.hidden = true; }
-  }));
+  app.querySelectorAll("details.more").forEach(d => {
+    if (d.dataset.termsWired) return; // a summary redraw keeps some of its elements
+    d.dataset.termsWired = "1";
+    d.addEventListener("toggle", () => {
+      const shown = !d.open && d.querySelector('button.term[aria-expanded="true"]');
+      if (shown) { shown.setAttribute("aria-expanded", "false"); box.hidden = true; }
+    });
+  });
   app.querySelectorAll("button.term").forEach(b => b.onclick = () => {
     const open = b.getAttribute("aria-expanded") === "true";
     app.querySelectorAll("button.term").forEach(x => x.setAttribute("aria-expanded", "false"));
@@ -178,10 +185,11 @@ function wireTerms() {
     if (open) return;
     b.setAttribute("aria-expanded", "true");
     const g = GLOSSARY[+b.dataset.term];
-    box.innerHTML = `<p>${termHtml(g, sitKey)}</p>`;
+    if (follow) b.closest("p, ul").after(box);
+    box.innerHTML = `<p>${termHtml(g, key)}</p>`;
     markNewTabLinks(box);
     // The definition shows after the paragraph, so a screen reader hears it now, without losing its place.
-    announce(`${g.term}: ${termDef(g, sitKey).says}`);
+    announce(`${g.term}: ${termDef(g, key).says}`);
   });
 }
 

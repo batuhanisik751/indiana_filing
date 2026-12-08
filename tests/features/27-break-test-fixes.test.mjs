@@ -20,7 +20,7 @@ describe("BT1: \"Answer\" in a document's name isn't defined, and only words tha
     const help = await p.evaluate(() => visible()[cur].help);
     assert.match(help, /Answer instructions/);
     assert.ok((await p.textContent("#qhelp")).startsWith(help), "the explanation reads the same");
-    assert.deepEqual(await p.$$eval("#qhelp button.term", bs => bs.map(b => b.textContent)), ["related cases"]);
+    assert.deepEqual(await p.$$eval("#qhelp button.term", bs => bs.map(b => b.textContent)), ["related cases", "parties"]); // Party, from the Small Claims Manual (BT136)
   });
   test("a word that names a guide isn't a button, and the same word later as the form is", async () => {
     assert.deepEqual(await termsIn("Indiana Legal Help's Answer instructions say the Answer is due.", "respond"), [{ word: "Answer", after: " is due." }]);
@@ -112,20 +112,20 @@ describe("BT2: Get help's word list has the words that fit the form being filled
   const note = () => p.textContent("#helpWords p.need");
   test("a continuance the person started: no \"suing you\" words", async () => {
     await inject(p, "continuance", { role: "me" });
-    assert.deepEqual(await listed(), ["Defendant", "Appearance", "Continuance", "Related cases", "Certificate of Service", "Perjury"]);
+    assert.deepEqual(await listed(), ["Defendant", "Appearance", "Continuance", "Related cases", "Certificate of Service", "Perjury", "Notice of Claim", "Default judgment", "Judgment", "Party", "Dismissal", "Proceedings supplemental"]);
     assert.match(await note(), /These are the ones that fit your form\.$/);
   });
   test("the fee waiver: no Plaintiff, Complaint, Answer, Defenses or Certificate of Service", async () => {
     await inject(p, "feewaiver");
-    assert.deepEqual(await listed(), ["Appearance", "Related cases", "Perjury"]);
+    assert.deepEqual(await listed(), ["Appearance", "Related cases", "Perjury", "Notice of Claim", "Default judgment", "Judgment", "Party", "Dismissal", "Proceedings supplemental"]);
   });
   test("the Appearance and Answer: everything but Continuance", async () => {
     await inject(p, "respond");
-    assert.deepEqual(await listed(), ["Plaintiff", "Defendant", "Complaint", "Answer", "Defenses", "Appearance", "Related cases", "Certificate of Service", "Perjury"]);
+    assert.deepEqual(await listed(), ["Plaintiff", "Defendant", "Complaint", "Answer", "Defenses", "Appearance", "Related cases", "Certificate of Service", "Perjury", "Notice of Claim", "Default judgment", "Judgment", "Party", "Dismissal", "Proceedings supplemental"]);
   });
   test("edge: before a form is chosen, every word, saying some are written for the person being sued", async () => {
     await reset(p);
-    assert.equal((await listed()).length, 10);
+    assert.equal((await listed()).length, 16);
     assert.match(await note(), /Some are written for the person being sued, like the instructions they come from\.$/);
   });
   test("edge: changing who started the case changes the list the next time Get help opens", async () => {
@@ -295,7 +295,9 @@ describe("BT5: on the continuance, definitions cite the continuance's own instru
   test("Get help's list on the continuance: Appearance from page 2, Related cases, Certificate of Service and Perjury from page 3", async () => {
     await inject(p, "continuance", { role: "me" }); await p.click("#helpBtn");
     assert.deepEqual(await sources(), ["Defendant: Answer instructions, page 3", "Appearance: Continuance instructions, page 2", "Continuance: Continuance instructions, page 3",
-      "Related cases: Continuance instructions, page 3", "Certificate of Service: Continuance instructions, page 3", "Perjury: Continuance instructions, page 3"]);
+      "Related cases: Continuance instructions, page 3", "Certificate of Service: Continuance instructions, page 3", "Perjury: Continuance instructions, page 3",
+      "Notice of Claim: Small Claims Manual, page 9", "Default judgment: Small Claims Manual, page 7", "Judgment: Small Claims Manual, page 8", "Party: Small Claims Manual, page 9",
+      "Dismissal: Small Claims Manual, page 8", "Proceedings supplemental: Small Claims Manual, page 9"]);
     assert.match(await p.textContent("#helpWords"), /“This is the form that tells the court how to contact you if they need to\.”/);
   });
   test("a word tapped in a continuance question cites the continuance instructions too", async () => {
@@ -306,7 +308,8 @@ describe("BT5: on the continuance, definitions cite the continuance's own instru
   });
   test("edge: the Appearance and Answer still cites its own (Answer) instructions", async () => {
     await inject(p, "respond"); await p.click("#helpBtn");
-    for (const s of await sources()) assert.match(s, /Answer instructions/);
+    // Words the instructions define cite the Answer instructions; the rest cite the Small Claims Manual (BT136).
+    for (const s of await sources()) assert.match(s, /Answer instructions|Small Claims Manual/);
   });
 });
 

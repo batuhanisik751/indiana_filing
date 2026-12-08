@@ -11,7 +11,8 @@
 const CASE_KINDS = {
   debt: { pick: "I'm being sued over a debt", blurb: "Someone says you owe them money, like for a bill or a loan.",
     notice: "Small claims debt case: what fits", complaint: "Debt complaint: what fits" },
-  smallclaims: { pick: "I'm being sued in small claims court", blurb: "The main paper you got is called a \"Notice of Claim,\" whatever the case is about.",
+  // What small claims is, from the Small Claims Manual (BT136).
+  smallclaims: { pick: "I'm being sued in small claims court", blurb: "The main paper you got is called a \"Notice of Claim,\" whatever the case is about. The Small Claims Manual says small claims cases ask for $10,000 or less.",
     notice: "Small claims case: what fits", complaint: "Complaint: what fits" },
   eviction: { pick: "I got eviction papers", blurb: "A landlord filed a case to have you move out.",
     notice: "Small claims eviction: what fits", complaint: "Eviction complaint: what fits" },
@@ -45,6 +46,7 @@ const TRIAGE_STEPS = [
 
 const SMALL_CLAIMS_FACTS = [
   "Your case is in small claims court. Indiana's Small Claims Manual says a Notice of Claim is a written statement of a claim against the defendant that serves as notice that the lawsuit has been filed and that the party is ordered to appear in court.",
+  "The Small Claims Manual says that by Indiana law, small claims filed on or after July 1, 2021 are limited to cases asking for $10,000 or less. Its examples include personal injury, damage to property, landlord and tenant disputes, money owed, and the return of property or of money paid for faulty work.",
   "A written answer usually isn't filed. Indiana Legal Help says Answers are not usually filed in small claims court or family court, and Small Claims Rule 4 says all defenses are \"deemed at issue without responsive pleadings,\" adding that this does not change the burden of proof.",
   "Indiana Legal Help says that when you respond to a case someone else started, you file an Appearance to tell the court who you are and how the court and others can contact you. Small Claims Rule 4 says the court may ask you to enter an appearance before trial, and that not entering one is not grounds for a default judgment.",
   "The Small Claims Manual says that if the plaintiff shows up and the defendant does not appear at the time on the Notice of Claim (or a continued date), the plaintiff can ask for a default judgment, which it defines as a decision for the plaintiff when the defendant fails to appear in court.",
@@ -213,12 +215,12 @@ function renderTriage() {
   const r = triageResult(triage);
   app.innerHTML = `
     <h1 tabindex="-1">${esc(r.title)}</h1>
-    ${r.lead ? `<div class="lead">${r.lead.map(x => `<p>${esc(x)}</p>`).join("")}</div>
+    ${r.lead ? `<div class="lead">${r.lead.map(x => `<p>${termify(x, "sorting", {})}</p>`).join("")}</div>
     ${r.choices.length ? `<h2 class="sub">Choose what you want to do</h2>
       ${r.choices.map(([k, label, blurb]) => `<button class="pick" data-start="${k}"><strong>${esc(label)}</strong><span>${esc(blurb)}</span>${takesHtml(k)}</button>`).join("")}` : ""}
-    ${moreHtml(`<ul class="facts">${r.facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    ${moreHtml(`<ul class="facts">${r.facts.map(x => `<li>${termify(x, "sorting", {})}</li>`).join("")}</ul>
       <p class="srcs">${r.sources.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>`, "What the sources say, in full", `whatfits:${paperOf(triage) || "unsure"}`, { cls: "nohover" })}`
-    : `<ul class="facts">${r.facts.map(x => `<li>${esc(x)}</li>`).join("")}</ul>
+    : `<ul class="facts">${r.facts.map(x => `<li>${termify(x, "sorting", {})}</li>`).join("")}</ul>
     <p class="srcs">${r.sources.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>
     ${r.choices.length ? `<h2 class="sub">Choose what you want to do</h2>
       ${r.choices.map(([k, label, blurb]) => `<button class="pick" data-start="${k}"><strong>${esc(label)}</strong><span>${esc(blurb)}</span>${takesHtml(k)}</button>`).join("")}` : ""}`}
@@ -226,7 +228,9 @@ function renderTriage() {
       ${r.papers.map(([k, label]) => `<button class="pick" data-paper="${k}"><strong>${esc(label)}</strong></button>`).join("")}
       <button class="pick" id="allChoices"><strong>See all the choices</strong><span>Go back to the first screen.</span></button>` : ""}
     <div class="note">This tool shows what official sources say about your kind of papers. It can't tell you what to do in your case. ${esc(HELP_DESK)} <a href="${LINKS.helpDesk}" target="_blank" rel="noopener">About the Indiana Legal Help Desk</a> · <a href="${LINKS.getHelp}" target="_blank" rel="noopener">Find free legal help near you</a></div>
+    <div class="termbox" id="termbox" hidden></div>
     <div class="nav"><button class="ghost" id="back">Back</button></div>`;
+  wireTerms("sorting", true);
   app.querySelector("h1").focus();
   app.querySelectorAll("[data-start]").forEach(b => b.onclick = () => startSituation(b.dataset.start, "triage"));
   app.querySelectorAll("[data-paper]").forEach(b => b.onclick = () => { triageHist.push({ ...triage }); triage.paper = b.dataset.paper; triageTouched = true; render(); });
