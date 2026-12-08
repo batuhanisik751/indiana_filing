@@ -216,10 +216,12 @@ const fwYouSteps = sec => {
   return [
     { ...base.name, help: "The form asks for your name." }, // no court papers yet: this starts the case
     { id: "agConfidential", sec, type: "choice", label: "Attorney General confidential address",
-      q: "Do you want to use the Attorney General confidential address for this case?",
+      // Asked with the form's own condition: "Do you want to use...?" read as a wish for privacy, but Yes takes the address,
+      // email, phone and fax off the Appearance (BT121). How it relates to the program question below is for OJA.
+      q: "Have you used the Attorney General confidential address in a related court case?",
       help: "The form says you may check this box if, in a related case, you have used the Attorney General confidential address. On the form it is an alternative (\"OR\") to your address, email, phone and fax, so if you choose yes we won't ask for those or put them on the form.",
       link: { href: LINKS.acp, text: "About the Address Confidentiality Program" },
-      options: [["no", "No"], ["yes", "Yes"]] },
+      options: [["no", "No"], ["yes", "Yes, and I want to use it for this case"]] },
     // Right after the confidential address question, this one read as the same question (first-time user review).
     { ...base.acp, showIf: contact, help: `Not the same as the last question. ${base.acp.help}` },
     { ...base.address, showIf: a => contact(a) && a.acp !== "yes" },

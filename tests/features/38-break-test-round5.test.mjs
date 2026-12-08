@@ -539,3 +539,19 @@ describe("BT123. On a 375x667 phone, Continue is on the first screen of more que
     await q.context().close();
   });
 });
+
+describe("BT121. The Attorney General question asks the form's own condition", () => {
+  // "Do you want to use the Attorney General confidential address for this case?" read as a wish for privacy, though Yes
+  // takes the address, email, phone and fax off the Appearance. The form: "if in a related case, you have used" it.
+  test("the question asks about a related case, and Yes says it will be used here", async () => {
+    await inject(p, "feewaiver", { agConfidential: "" });
+    await jump(p, "agConfidential");
+    assert.equal(await p.textContent("#q"), "Have you used the Attorney General confidential address in a related court case?");
+    assert.deepEqual(await p.$$eval("label.choice span", s => s.map(x => x.textContent)), ["No", "Yes, and I want to use it for this case"]);
+  });
+  test("edge: Yes still leaves the contact details off, and with no related case it's still flagged", async () => {
+    await inject(p, "feewaiver", { agConfidential: "yes", related: "no" });
+    assert.equal(await p.evaluate(() => visible().some(s => s.id === "address")), false);
+    assert.ok(await p.evaluate(() => runChecks().some(f => f.fix === "agConfidential" && f.title === "Attorney General confidential address")));
+  });
+});
