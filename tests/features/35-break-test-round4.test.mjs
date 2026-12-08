@@ -1578,12 +1578,18 @@ describe("TG19, a \"More\" opening by itself under a resting mouse in Safari", (
   // WebKit on GitHub: after the summary was drawn again, a flag's "More" under the resting mouse opened by itself.
   // Safari sends "pointer over" (and sometimes a move) at the same place when the page changes under the pointer.
   // Here those events are sent to a flag's More as Safari sends them, with :hover true.
-  const send = async (q, type, x, y) => {
+  // On a slow runner the summary could be drawn again while the More was waiting to open, replacing it, so "a pointer
+  // that moved there" failed now and then (BT113). Each event is sent once the page has gone 600 ms without drawing, and
+  // a More that should open is waited for, not looked at once.
+  const settle = q => q.waitForFunction(() => performance.now() - drawnAt > 600 && !pdfState.busy, null, { timeout: 30000 });
+  const send = async (q, type, x, y, opens = false) => {
+    await settle(q);
     await q.evaluate(([type, x, y]) => {
       const d = document.querySelector("ul.flags details.more"), m = d.matches.bind(d);
       d.open = false; d.matches = s => s === ":hover" || m(s);
       d.querySelector("summary").dispatchEvent(new PointerEvent(type, { pointerType: "mouse", clientX: x, clientY: y, bubbles: true }));
     }, [type, x, y]);
+    if (opens) return q.waitForFunction(() => document.querySelector("ul.flags details.more").open, null, { timeout: 5000 }).then(() => true, () => false);
     await q.waitForTimeout(500);
     return q.evaluate(() => document.querySelector("ul.flags details.more").open);
   };
@@ -1594,7 +1600,7 @@ describe("TG19, a \"More\" opening by itself under a resting mouse in Safari", (
     await q.mouse.move(5, 5);
     assert.equal(await send(q, "pointerover", 5, 5), false, "the pointer \"came over\" it without moving");
     assert.equal(await send(q, "pointermove", 5, 5), false, "a move to the same place");
-    assert.equal(await send(q, "pointermove", 40, 60), true, "a pointer that moved there");
+    assert.equal(await send(q, "pointermove", 40, 60, true), true, "a pointer that moved there");
     await q.context().close();
   });
 });

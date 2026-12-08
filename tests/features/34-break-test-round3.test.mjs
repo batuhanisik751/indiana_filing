@@ -12,9 +12,10 @@ const ready = q => q.waitForFunction(() => pdfState.result && !pdfState.busy, nu
 async function openPage(q, n) {
   await ready(q);
   await q.evaluate(() => { const d = document.querySelector('details[data-more="preview"]'); if (d) d.open = true; });
-  await q.waitForSelector(`#preview [data-page="${n}"]`, { timeout: 60000 });
+  // 120 s, as for the form itself: the WebKit runner on GitHub took over 60 s once (BT113).
+  await q.waitForSelector(`#preview [data-page="${n}"]`, { timeout: 120000 });
   await q.click(`#preview [data-page="${n}"]`);
-  await q.waitForSelector("dialog.pageview .pvpage canvas", { timeout: 60000 });
+  await q.waitForSelector("dialog.pageview .pvpage canvas", { timeout: 120000 });
 }
 const tap = async (q, id, k = 0) => { await q.locator(`dialog.pageview .pvspot[data-id="${id}"]`).nth(k).click(); await q.waitForSelector("#pvEdit"); };
 const saved = (q, id) => q.evaluate(([k, id]) => JSON.parse(localStorage.getItem(k)).answers[id], [SAVED, id]);
