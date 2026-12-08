@@ -233,6 +233,9 @@ function feeWaiverFields(a) {
   const hasWages = salaried(a) ? amountOf(a.payAmount) > 0 : amountOf(a.hourlyRate) > 0;
   const waitOn = hasWages ? wagesWaitOn(a) : "";
   const weekly = weeklyHours(a) && isNum(a.monthlyHours);
+  // Per week with no hours yet: the box here and on the page takes hours per week, so it says so. Labeled per month, 160
+  // typed as a month's hours was counted as 160 a week, and the sworn income came out over four times too high (BT142).
+  const weekBlank = weeklyHours(a) && !weekly;
   const hoursOpen = periodUnsure(a) && !empty(a.monthlyHours); // typed, but not yet known as per week or per month
   out.push(
     salaried(a)
@@ -247,7 +250,7 @@ function feeWaiverFields(a) {
     ...(hasWages ? [weekly
       ? { from: ["hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Hours per month (worked out from hours per week)", `${hoursPerMonth(a)} (${toNum(a.monthlyHours)} a week)`, "monthlyHours",
           [{ t: "text", name: "MonthlyHours", value: String(hoursPerMonth(a)) }]) }
-      : f(FORM.fwMotion, "Hours per month", hoursOpen ? WAGES_WAIT.hoursPeriod : a.monthlyHours, hoursOpen ? "hoursPeriod" : "monthlyHours",
+      : f(FORM.fwMotion, weekBlank ? "Hours per week (changed into hours per month for the form)" : "Hours per month", hoursOpen ? WAGES_WAIT.hoursPeriod : a.monthlyHours, hoursOpen ? "hoursPeriod" : "monthlyHours",
           [{ t: "text", name: "MonthlyHours", value: !hoursOpen && isNum(a.monthlyHours) ? String(toNum(a.monthlyHours)) : "" }])] : []),
     { from: ["hourlyRate", "payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per month (worked out for you)", hasWages && !waitOn ? `$${money(wages(a))}` : "Left blank", hasWages ? waitOn || "monthlyHours" : salaried(a) ? "payAmount" : "hourlyRate",
       [{ t: "text", name: "MonthlyIncome", value: hasWages && !waitOn ? money(wages(a)) : "" }]) },
