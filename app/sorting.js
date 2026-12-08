@@ -101,14 +101,24 @@ function triageResult(t) {
   };
   return {
     title: "Let's find out what kind of case it is",
+    // The title to look for and the court date come first, then the buttons, so the first one is on a phone's first
+    // screen; the rest is under "What the sources say, in full" (BT138).
+    lead: [
+      "Check the title at the top of your papers. Indiana's Small Claims Manual says a small claims case starts with a Notice of Claim, and Indiana Legal Help's Answer instructions say a Complaint starts a civil lawsuit.",
+      "If your papers give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it.",
+    ],
     facts: [
       "Check the title at the top of your papers. The Small Claims Manual says a small claims case is started with a Notice of Claim, and Indiana Legal Help's Answer instructions define a Complaint as the document a plaintiff files to start a civil lawsuit.",
       "You can look up your case at mycase.in.gov. Indiana's court staff page says staff can give you information from your case file, including when your next court hearing is.",
-      "If your papers give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it.",
+      ...(t.kind === "eviction" ? ["Indiana Legal Help's Eviction FAQ says that if a tenant doesn't pay rent when it's due or violates the lease in some other way, a landlord can end the lease after giving at least 10 days notice to the tenant, unless the parties agree to end the lease, or the tenant pays the rent due in full, or fixes the other issue, within those 10 days. It says the landlord can't end the lease if the rent is paid during those 10 days."] : []),
     ],
-    sources: [SOURCES.smallClaims, SOURCES.answerInstructions, SOURCES.newDate, SOURCES.mycase, { href: "https://www.in.gov/courts/selfservice/unrepresented/help", text: "Indiana courts: How court staff can help" }, SOURCES.directory, SOURCES.getHelp, SOURCES.helpDesk],
+    sources: [SOURCES.smallClaims, SOURCES.answerInstructions, ...(t.kind === "eviction" ? [SOURCES.evictionFaq] : []), SOURCES.newDate, SOURCES.mycase, { href: "https://www.in.gov/courts/selfservice/unrepresented/help", text: "Indiana courts: How court staff can help" }, SOURCES.directory, SOURCES.getHelp, SOURCES.helpDesk],
     choices: [],
     papers: [["notice", "My paper says \"Notice of Claim\""], ["complaint", "My paper says \"Complaint\""]],
+    // Papers with no form of their own here: each opens a line saying what the sources say about it (BT138). A Summons can
+    // come on top of a Complaint (the paper question's own help); a landlord's notice is in the Eviction FAQ.
+    paperHelps: [["Summons", "My first page says \"Summons\"", "A Complaint may come with a Summons, so if the first page says Summons, look at the next paper."],
+      ...(t.kind === "eviction" ? [["Notice", "It's a notice from my landlord", "Indiana Legal Help's Eviction FAQ says a landlord can end the lease after giving the tenant at least 10 days notice, unless the rent due is paid in full, or the other issue fixed, within those 10 days."]] : [])],
   };
 }
 
@@ -213,26 +223,35 @@ function renderTriage() {
     return;
   }
   const r = triageResult(triage);
+  // "Found the title?" comes right after a lead, before the sources' full words, so it's on a phone's first screen (BT138).
+  const papersHtml = r.papers ? `<h2 class="sub">Found the title?</h2>
+      ${r.papers.map(([k, label]) => `<button class="pick" data-paper="${k}"><strong>${esc(label)}</strong></button>`).join("")}
+      ${(r.paperHelps || []).map(([id, label, says]) => `<button class="pick" id="paper${id}" data-help="${id}" aria-expanded="false" aria-controls="help${id}"><strong>${esc(label)}</strong></button>
+      <p class="help" id="help${id}" hidden>${esc(says)}</p>`).join("")}
+      <button class="pick" id="allChoices"><strong>See all the choices</strong><span>Go back to the first screen.</span></button>` : "";
   app.innerHTML = `
     <h1 tabindex="-1">${esc(r.title)}</h1>
     ${r.lead ? `<div class="lead">${r.lead.map(x => `<p>${termify(x, "sorting", {})}</p>`).join("")}</div>
     ${r.choices.length ? `<h2 class="sub">Choose what you want to do</h2>
       ${r.choices.map(([k, label, blurb]) => `<button class="pick" data-start="${k}"><strong>${esc(label)}</strong><span>${esc(blurb)}</span>${takesHtml(k)}</button>`).join("")}` : ""}
+    ${papersHtml}
     ${moreHtml(`<ul class="facts">${r.facts.map(x => `<li>${termify(x, "sorting", {})}</li>`).join("")}</ul>
       <p class="srcs">${r.sources.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>`, "What the sources say, in full", `whatfits:${paperOf(triage) || "unsure"}`, { cls: "nohover" })}`
     : `<ul class="facts">${r.facts.map(x => `<li>${termify(x, "sorting", {})}</li>`).join("")}</ul>
     <p class="srcs">${r.sources.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text)}</a>`).join(" · ")}</p>
     ${r.choices.length ? `<h2 class="sub">Choose what you want to do</h2>
       ${r.choices.map(([k, label, blurb]) => `<button class="pick" data-start="${k}"><strong>${esc(label)}</strong><span>${esc(blurb)}</span>${takesHtml(k)}</button>`).join("")}` : ""}`}
-    ${r.papers ? `<h2 class="sub">Found the title?</h2>
-      ${r.papers.map(([k, label]) => `<button class="pick" data-paper="${k}"><strong>${esc(label)}</strong></button>`).join("")}
-      <button class="pick" id="allChoices"><strong>See all the choices</strong><span>Go back to the first screen.</span></button>` : ""}
+    ${r.lead ? "" : papersHtml}
     <div class="note">This tool shows what official sources say about your kind of papers. It can't tell you what to do in your case. ${esc(HELP_DESK)} <a href="${LINKS.helpDesk}" target="_blank" rel="noopener">About the Indiana Legal Help Desk</a> · <a href="${LINKS.getHelp}" target="_blank" rel="noopener">Find free legal help near you</a></div>
     <div class="termbox" id="termbox" hidden></div>
     <div class="nav"><button class="ghost" id="back">Back</button></div>`;
   wireTerms("sorting", true);
   app.querySelector("h1").focus();
   app.querySelectorAll("[data-start]").forEach(b => b.onclick = () => startSituation(b.dataset.start, "triage"));
+  app.querySelectorAll("[data-help]").forEach(b => b.onclick = () => {
+    const h = document.getElementById(`help${b.dataset.help}`);
+    h.hidden = !h.hidden; b.setAttribute("aria-expanded", String(!h.hidden));
+  });
   app.querySelectorAll("[data-paper]").forEach(b => b.onclick = () => { triageHist.push({ ...triage }); triage.paper = b.dataset.paper; triageTouched = true; render(); });
   const all = document.getElementById("allChoices");
   // With no answers there's no form to go back to, so a change from the summary ends here.

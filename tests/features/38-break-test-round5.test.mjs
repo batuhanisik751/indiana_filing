@@ -783,3 +783,37 @@ describe("BT137. The steps say which lines to sign, that the Order is the judge'
     assert.equal(await stepNamed(p, "At your court date"), undefined);
   });
 });
+
+describe("BT138. \"Let's find out what kind of case it is\": the buttons come first, a Summons has a match, and evictions cite the Eviction FAQ", () => {
+  const unsure = async (q, kind) => {
+    await q.evaluate(k => { resetAnswers(); triage = { kind: k, paper: "unsure" }; mode = "triage"; render(); window.scrollTo(0, 0); }, kind);
+  };
+  test("on a 375x667 phone, the first \"Found the title?\" button is on the first screen, for an eviction too", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+    for (const kind of ["debt", "eviction"]) {
+      await unsure(q, kind);
+      const top = await q.evaluate(() => document.querySelector("[data-paper]").getBoundingClientRect().top);
+      assert.ok(top < 667 - 40, `${kind}: the first button starts at ${Math.round(top)}px`);
+    }
+    await q.context().close();
+  });
+  test("\"My first page says Summons\" says to look at the next paper", async () => {
+    await unsure(p, "eviction");
+    assert.equal(await p.isVisible("#helpSummons"), false);
+    await p.click("#paperSummons");
+    assert.equal(await p.textContent("#helpSummons"), "A Complaint may come with a Summons, so if the first page says Summons, look at the next paper.");
+    assert.equal(await p.getAttribute("#paperSummons", "aria-expanded"), "true");
+  });
+  test("an eviction: \"It's a notice from my landlord\" gives the 10-day notice, from Indiana Legal Help's Eviction FAQ, which is linked", async () => {
+    await unsure(p, "eviction");
+    await p.click("#paperNotice");
+    assert.match(await p.textContent("#helpNotice"), /^Indiana Legal Help's Eviction FAQ says a landlord can end the lease after giving the tenant at least 10 days notice/);
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll("#app a")].some(a => a.href === SOURCES.evictionFaq.href)));
+  });
+  test("edge: a debt case doesn't get the eviction notice, and still says a court date stands", async () => {
+    await unsure(p, "debt");
+    const lead = await p.textContent(".lead");
+    assert.equal(await p.locator("#paperNotice").count(), 0);
+    assert.match(lead, /If your papers give a court date, go to court on that date/);
+  });
+});
