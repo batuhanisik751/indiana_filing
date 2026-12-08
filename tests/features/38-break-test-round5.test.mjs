@@ -405,7 +405,7 @@ describe("BT148. A page translator can't rewrite an answer inside its box", () =
 
 describe("BT120. An amount for a kind you checked says it's needed, as the summary treats it", () => {
   // It said "Optional." and "Leave this blank if none.", then a blank was flagged Missing on the summary.
-  const NEEDED = "Needed because you checked it in the list. You can skip it for now; it will be flagged at the end.";
+  const NEEDED = "Needed because you checked it. If you skip it, it's flagged at the end.";
   const FOOD = { incomeKinds: "none", expenseKinds: "food", food: "" };
   test("checked Food: its question says needed, and no help says to leave it blank", async () => {
     await inject(p, "feewaiver", FOOD);
@@ -495,5 +495,47 @@ describe("BT134. \"Send a copy\" says how and when, as chosen, and Hand Delivery
     await inject(p, "continuance", {});
     await jump(p, "svc1Method");
     assert.ok((await p.$$eval("label.choice span", s => s.map(x => x.textContent))).includes("Hand Delivery (paying a sheriff or private company to deliver the papers)"));
+  });
+});
+
+describe("BT123. On a 375x667 phone, Continue is on the first screen of more questions", () => {
+  // It was below the first screen on 52 of 130 question screens across the four forms, often by a few pixels: a two-line
+  // "Needed for your form..." line, room kept for an error that wasn't there, and roomy choices.
+  const overByForm = async q => {
+    const out = {};
+    for (const form of ["respond", "appearance", "continuance", "feewaiver"]) {
+      await inject(q, form, { incomeKinds: "wages,ssi", expenseKinds: "housing,food", payType: "hourly", related: "yes", svcMore1: "yes" });
+      for (const id of await q.evaluate(() => visible().map(s => s.id)))
+        out[`${form}/${id}`] = await q.evaluate(async id => {
+          cur = visible().findIndex(s => s.id === id); mode = "step"; returnToSummary = false; render();
+          await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+          return Math.round(document.getElementById("next").getBoundingClientRect().bottom - innerHeight);
+        }, id);
+    }
+    return out;
+  };
+  test("yes/no and short-box questions that were a little below now fit; no more than 29 screens are below", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
+    const over = await overByForm(q);
+    for (const k of ["respond/caseNumber", "respond/caseConfirm", "respond/courtType", "respond/acp", "respond/related", "respond/denied", "respond/svcMore1",
+      "continuance/caseConfirm", "continuance/spokeYet", "feewaiver/related", "feewaiver/hoursPeriod"])
+      assert.ok(over[k] <= 0, `${k}: ${over[k]} px below`);
+    const below = Object.entries(over).filter(([, v]) => v > 0);
+    assert.ok(below.length <= 29, `${below.length} of ${Object.keys(over).length} below: ${below.map(([k, v]) => `${k} +${v}`).join(", ")}`);
+    // Choices stay big enough for a finger.
+    await jump(q, "acp");
+    assert.ok(await q.$eval("label.choice", c => c.getBoundingClientRect().height) >= 44);
+    await q.context().close();
+  });
+  test("edge: an error still shows above the buttons, and the need line is one short sentence pair", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
+    await inject(q, "respond", {});
+    await jump(q, "caseNumber");
+    assert.equal(await q.textContent("#qneed"), "Needed. If you skip it, it's flagged at the end.");
+    await jump(q, "signDate");
+    await q.evaluate(() => { document.getElementById("err").textContent = "Check the year."; });
+    const [err, next] = await q.evaluate(() => [document.getElementById("err").getBoundingClientRect(), document.getElementById("next").getBoundingClientRect()].map(b => [b.top, b.bottom, b.height]));
+    assert.ok(err[2] > 0 && err[1] <= next[0], "the error has room, above Continue");
+    await q.context().close();
   });
 });

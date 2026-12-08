@@ -279,8 +279,9 @@ const listed = (v, key) => empty(v) || String(v).split(",").includes(key);
 const chosenKind = (s, a) => !!s.kind && !empty(a[s.kind[0]]) && String(a[s.kind[0]]).split(",").includes(s.kind[1]);
 // The line under an answer box about needing it. An amount whose kind was checked in a "Which of these" list is needed
 // (left blank, it's flagged Missing); asked about every kind because the list was skipped, a blank one means none (BT120).
-const needLine = (s, a) => chosenKind(s, a) ? "Needed because you checked it in the list. You can skip it for now; it will be flagged at the end."
-  : s.need || (s.optional && !s.sworn ? (s.kind ? "Optional. Leave this blank if none." : "Optional.") : "Needed for your form. You can skip it for now; it will be flagged at the end.");
+// One line on a phone, so Continue fits on more first screens (BT123).
+const needLine = (s, a) => chosenKind(s, a) ? "Needed because you checked it. If you skip it, it's flagged at the end."
+  : s.need || (s.optional && !s.sworn ? (s.kind ? "Optional. Leave this blank if none." : "Optional.") : "Needed. If you skip it, it's flagged at the end.");
 // How wages are paid (payType): blank is by the hour, as the form itself asks. PAY_PERIODS turn pay into a month's pay.
 const salaried = a => a.payType === "salary" || a.payType === "job";
 const PAY_PERIODS = {

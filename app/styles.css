@@ -366,6 +366,12 @@ ol.rail li.current .rail-ic { background: var(--accent); color: var(--accent-ink
   .barlabel { margin-bottom: 1rem; }
   h1.q { font-size: 1.35rem; margin-bottom: .5rem; }
   #app[data-screen="step"] .help { font-size: 1rem; margin-bottom: 1rem; }
+  /* And Continue (BT123): no room is kept for an error until there is one, and a little less space above the buttons. */
+  #app[data-screen="step"] .err:empty { min-height: 0; margin-top: 0; }
+  #app[data-screen="step"] .nav { margin-top: 1rem; }
+  /* Choices stay over 44 pixels tall, the size a finger needs. */
+  #app[data-screen="step"] .choice { padding-block: .6rem; }
+  #app[data-screen="step"] .choices { gap: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   details.more > summary::after { transition: none; }

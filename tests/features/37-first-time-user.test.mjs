@@ -232,7 +232,7 @@ describe("Which court, which county, which case type", () => {
 describe("Smaller things a first-time user tripped on", () => {
   test("the fee waiver's household questions, flagged Missing when blank, say they're needed, not Optional", async () => {
     await reset(p); await pick(p, "feewaiver"); await walk(p, "adults");
-    assert.equal(await p.textContent("#qneed"), "Needed for your form. You can skip it for now; it will be flagged at the end.");
+    assert.equal(await p.textContent("#qneed"), "Needed. If you skip it, it's flagged at the end.");
     await inject(p, "feewaiver", { adults: "" });
     assert.match((await p.evaluate(() => runChecks().filter(f => f.fix === "adults").map(f => f.level)))[0] || "", /^missing$/);
   });

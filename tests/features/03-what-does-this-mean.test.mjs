@@ -25,7 +25,7 @@ describe("3. What does this mean?", () => {
     await pick(p, "appearance"); await walk(p, "fax");
     assert.match(await p.textContent("#qneed"), /^Optional/);
     await jump(p, "name");
-    assert.match(await p.textContent("#qneed"), /Needed for your form/);
+    assert.match(await p.textContent("#qneed"), /^Needed\./);
   });
   test("a question about the Answer links to the official definitions", async () => {
     await pick(p, "respond"); await walk(p, "svc1Method");
