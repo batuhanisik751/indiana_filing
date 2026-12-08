@@ -362,7 +362,7 @@ ol.rail li.current .rail-ic { background: var(--accent); color: var(--accent-ink
 /* Small phones: a slimmer header and a little less space above the answer, so most questions show their answer
    box on the first screen. All the text stays; reading text stays at least 16 pixels. */
 @media (max-width: 400px) {
-  header.top { padding: .6em 0 .35em; margin-bottom: 1em; }
+  header.top { padding: .6em 0 .35em; margin-bottom: .75em; }
   .barlabel { margin-bottom: 1rem; }
   h1.q { font-size: 1.35rem; margin-bottom: .5rem; }
   #app[data-screen="step"] .help { font-size: 1rem; margin-bottom: 1rem; }
@@ -372,6 +372,10 @@ ol.rail li.current .rail-ic { background: var(--accent); color: var(--accent-ink
   /* Choices stay over 44 pixels tall, the size a finger needs. */
   #app[data-screen="step"] .choice { padding-block: .6rem; }
   #app[data-screen="step"] .choices { gap: .5rem; }
+  /* What fits (BT139): the same for the title and the lead, so the first choice is on a 375x667 phone's first screen. */
+  #app[data-screen="triage"] h1:not(.q) { font-size: 1.35rem; margin-bottom: .5rem; }
+  #app[data-screen="triage"] .lead p { font-size: 1rem; line-height: 1.5; margin-bottom: .5rem; }
+  #app[data-screen="triage"] .lead + h2.sub { margin-top: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   details.more > summary::after { transition: none; }

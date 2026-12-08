@@ -17,7 +17,7 @@ describe("Starting a case: the forms that start it are named, and there's a way 
     const card = p.locator("#startCase");
     assert.equal(await card.isVisible(), true, "among the first choices, not behind My situation is different");
     assert.match(await card.textContent(), /I'm starting a case and can't afford the filing fee/);
-    assert.match(await card.textContent(), /like a small claims Notice of Claim, come from the clerk's office/);
+    assert.match(await card.textContent(), /The Small Claims Manual says Notice of Claim forms are available from the clerk's office without charge\./); // BT139
     await card.click();
     assert.equal(await p.evaluate(() => sitKey), "feewaiver");
   });

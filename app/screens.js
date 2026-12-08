@@ -46,12 +46,13 @@ function renderPick(quiet = false) {
       <div class="hero-art" aria-hidden="true">${HERO_ART}</div>
     </div>
     ${Object.entries(CASE_KINDS).map(([k, c]) => `<button class="pick has-ic" data-kind="${k}"><span class="pick-ic" aria-hidden="true">${icon(KIND_ICONS[k])}</span><strong>${esc(c.pick)}</strong><span>${esc(c.blurb)}</span></button>`).join("")}
-    <button class="pick has-ic" id="startCase"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS.feewaiver)}</span><strong>${esc(SITUATIONS.feewaiver.pick)}</strong><span>Fills the fee waiver forms. The forms that start the case itself, like a small claims Notice of Claim, come from the clerk's office, as the Small Claims Manual says.</span></button>
+    <button class="pick has-ic" id="startCase"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS.feewaiver)}</span><strong>${esc(SITUATIONS.feewaiver.pick)}</strong><span>Fills the fee waiver forms. Not for family law cases, which have their own form. The Small Claims Manual says Notice of Claim forms are available from the clerk's office without charge.</span></button>
+    <button class="pick has-ic" id="cantGo"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS.continuance)}</span><strong>I have a court date I can't make</strong><span>${esc(SITUATIONS.continuance.blurb)}</span></button>
     <button class="pick more has-ic" id="moreToggle" aria-expanded="${pickMore}" aria-controls="moreChoices"><span class="pick-ic" aria-hidden="true">${icon("dots")}</span><strong>My situation is different<span class="chev" aria-hidden="true">›</span></strong><span>Not sure which one fits? Start here. You can also pick a form directly or see other kinds of cases.</span></button>
     <div class="morebox" id="moreChoices" ${pickMore ? "" : "hidden"}>
       <h2 class="sub" id="moreTitle" tabindex="-1">Pick a form directly</h2>
-      ${Object.entries(SITUATIONS).map(([k, s]) => `<button class="pick has-ic" data-k="${k}"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS[k])}</span><strong>${esc(s.pick)}</strong><span>${esc(s.blurb)}</span>${takesHtml(k)}</button>`).join("")}
       <button class="pick has-ic" id="notSure"><span class="pick-ic" aria-hidden="true">${icon("question")}</span><strong>I'm not sure which one fits</strong><span>See which choice matches the papers you have, or find help.</span></button>
+      ${Object.entries(SITUATIONS).map(([k, s]) => `<button class="pick has-ic" data-k="${k}"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS[k])}</span><strong>${esc(s.pick)}</strong><span>${esc(s.blurb)}</span>${takesHtml(k)}</button>`).join("")}
       <h2 class="sub">Other kinds of cases</h2>
       <p class="help">This tool can't fill these forms yet. Indiana Legal Help's pages have the official forms and instructions. For protection orders, the Indiana courts' page says trained advocates can help prepare and file a request.</p>
       <ul class="facts">${OTHER_CASES.map(([href, text]) => `<li><a href="${href}" target="_blank" rel="noopener">${esc(text)}</a></li>`).join("")}</ul>
@@ -107,6 +108,8 @@ function renderPick(quiet = false) {
   });
   app.querySelectorAll(".pick[data-k]").forEach(b => b.onclick = () => startSituation(b.dataset.k, "pick"));
   document.getElementById("startCase").onclick = () => startSituation("feewaiver", "pick");
+  // Someone who started a case, or anyone, and can't go on their date had no card of their own (BT139).
+  document.getElementById("cantGo").onclick = () => startSituation("continuance", "pick");
   // On first load, leave focus at the top of the page so the header and card come first.
   if (focused) (app.querySelector(focused) || app.querySelector(".cardtitle") || app.querySelector("h1"))?.focus({ preventScroll: true });
   else if (!quiet && !firstRender) (app.querySelector(".cardtitle") || app.querySelector("h1")).focus();

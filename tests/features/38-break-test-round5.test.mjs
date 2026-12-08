@@ -2,7 +2,8 @@
 // fixed most important first.
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags, jump } from "../lib.mjs";
+import { readFileSync } from "node:fs";
+import { fresh, close, reset, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags, jump } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
@@ -815,5 +816,73 @@ describe("BT138. \"Let's find out what kind of case it is\": the buttons come fi
     const lead = await p.textContent(".lead");
     assert.equal(await p.locator("#paperNotice").count(), 0);
     assert.match(lead, /If your papers give a court date, go to court on that date/);
+  });
+});
+
+describe("BT139. First screen and what-fits: a court date you can't make has a card, and the first choice fits a small phone", () => {
+  test("the first screen has \"I have a court date I can't make\" among the first choices, and it opens the continuance", async () => {
+    await reset(p);
+    const card = p.locator("#cantGo");
+    assert.equal(await card.isVisible(), true, "not behind My situation is different");
+    assert.equal(await p.isVisible("#moreChoices"), false);
+    assert.equal(await card.locator("strong").textContent(), "I have a court date I can't make");
+    assert.equal(await card.locator("span:not(.pick-ic)").textContent(), await p.evaluate(() => SITUATIONS.continuance.blurb));
+    await card.click();
+    assert.equal(await p.evaluate(() => [mode, sitKey].join()), "step,continuance");
+  });
+  test("the starting card says it isn't for family law, and says what the Small Claims Manual says, no more", async () => {
+    await reset(p);
+    const text = await p.textContent("#startCase");
+    assert.match(text, /Fills the fee waiver forms\. Not for family law cases, which have their own form\. The Small Claims Manual says Notice of Claim forms are available from the clerk's office without charge\.$/);
+    assert.doesNotMatch(text, /come from the clerk's office/);
+  });
+  test("edge: the Manual's sentence is on its page 15, word for word", async () => {
+    const MANUAL = readFileSync(new URL("../sources/small-claims-manual.pdf", import.meta.url)).toString("base64");
+    const said = (await p.textContent("#startCase")).match(/Notice of Claim forms[^.]*\./)[0];
+    const text = await p.evaluate(async MANUAL => {
+      await loadPreviewTools();
+      const doc = await pdfjsLib.getDocument({ data: Uint8Array.from(atob(MANUAL), c => c.charCodeAt(0)) }).promise;
+      return (await (await doc.getPage(15)).getTextContent()).items.map(x => x.str).join(" ");
+    }, MANUAL);
+    const norm = t => t.normalize("NFKC").replace(/[’‘]/g, "'").replace(/\s+/g, " ");
+    assert.ok(norm(text).includes(norm(said)), said);
+  });
+  test("\"I'm not sure which one fits\" is the first choice under Pick a form directly", async () => {
+    await reset(p); await p.click("#moreToggle");
+    const ids = await p.$$eval("#moreChoices .pick", b => b.map(x => x.id || x.dataset.k));
+    assert.equal(ids[0], "notSure", ids.join(" / "));
+    assert.deepEqual(ids.slice(1, 5), await p.evaluate(() => Object.keys(SITUATIONS)));
+  });
+  // Every what-fits result: [kind, paper, canGo]. A paper the tool can't place asks another question, so isn't here.
+  const RESULTS = ["debt", "smallclaims", "eviction", "tort", "plenary"].flatMap(kind => kind === "smallclaims"
+    ? [[kind, null, "yes"], [kind, null, "unsure"], [kind, null, "no"]]
+    : [[kind, "complaint", null], [kind, "notice", "yes"], [kind, "notice", "unsure"], [kind, "notice", "no"]]);
+  // Where the first choice starts, at the top of the page. Test 37's rule: at least 60 pixels of it show, its name's first line.
+  const firstTop = (q, [kind, paper, canGo]) => q.evaluate(([kind, paper, canGo]) => {
+    triage = { kind, ...(paper ? { paper } : {}), ...(canGo ? { canGo } : {}) }; mode = "triage"; render(); window.scrollTo(0, 0);
+    return [Math.round(document.querySelector("[data-start]").getBoundingClientRect().top), innerHeight, document.querySelector("h1").textContent];
+  }, [kind, paper, canGo]);
+  test("on a 375x667 phone, each what-fits result's first choice is on the first screen, unless you can't go on your date", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
+    for (const r of RESULTS.filter(([, , canGo]) => canGo !== "no")) {
+      const [top, h, title] = await firstTop(q, r);
+      assert.ok(top < h - 60, `${title} (${r.join(", ")}): the first choice starts at ${top}px`);
+    }
+    await q.context().close();
+  });
+  test("edge: can't go on your date, which adds a paragraph: on a 375x812 phone, the continuance is on the first screen", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    for (const r of RESULTS.filter(([, , canGo]) => canGo === "no")) {
+      const [top, h, title] = await firstTop(q, r);
+      assert.ok(top < h - 60, `${title} (${r.join(", ")}): the first choice starts at ${top}px`);
+      assert.equal(await q.evaluate(() => document.querySelector("[data-start]").dataset.start), "continuance");
+    }
+    await q.context().close();
+  });
+  test("edge: on a computer, the what-fits lead stays the page's reading size, and the title stays large", async () => {
+    await p.evaluate(() => { triage = { kind: "debt", paper: "complaint" }; mode = "triage"; render(); });
+    const [h1, lead, body] = await p.evaluate(() => [document.querySelector("h1"), document.querySelector(".lead p"), document.body].map(e => parseFloat(getComputedStyle(e).fontSize)));
+    assert.equal(lead, body);
+    assert.ok(h1 > 28, String(h1));
   });
 });
