@@ -55,7 +55,7 @@ function whereHtml(step) {
         <a id="whereBlank" href="${OFFICIAL[official.packet].source}" target="_blank" rel="noopener">Blank official form (PDF)</a>
         <a href="${official.page}" target="_blank" rel="noopener">On Indiana Legal Help</a>
       </p>
-      ${official.pageNote ? `<p class="draftnote">${esc(official.pageNote)}</p>` : ""}
+      ${official.pageNote && (whereOpen || visible()[0]?.id === step.id) ? `<p class="draftnote">${esc(official.pageNote)}</p>` : ""}
       ${rows.length ? `<p class="draftnote" id="whereSize"${whereOpen ? " hidden" : ""}>Showing it downloads up to 3 MB the first time.</p><div id="wherePreview"${whereOpen ? "" : " hidden"}></div>` : ""}
     </div>`;
 }

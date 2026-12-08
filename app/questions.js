@@ -46,8 +46,9 @@ const caseSteps = sec => [
 ];
 
 const youSteps = sec => [
-  { id: "name", sec, type: "text", label: "Your full name",
-    q: "What is your full legal name?",
+  // The form's own word: "name", not the tool's "full legal name" (BT129).
+  { id: "name", sec, type: "text", label: "Your name",
+    q: "What is your name?",
     help: "The form asks for your name. It says to fill out its top section to match the other court forms filed in this case." },
   { id: "acp", sec, type: "choice", label: "Address Confidentiality Program",
     q: "Are you in the Indiana Attorney General's Address Confidentiality Program?",
@@ -175,7 +176,7 @@ const serviceSteps = (sec, firstHelp = "The form's Certificate of Service says y
 };
 
 const signSteps = (sec, help) => [
-  { id: "fileMethod", sec, type: "choice", label: "How you'll sign",
+  { id: "fileMethod", sec, type: "choice", label: "How you'll file", // as the question asks, not "How you'll sign" (BT129)
     q: "How will you file your forms?",
     // What e-filing is, before it's chosen (first-time user review: it was explained only after).
     help: "E-filing means filing your forms online instead of at the courthouse. Indiana's E-Filing User Guide says e-filed documents can be signed with \"/s/\" followed by your name. If you file on paper, the signature lines are left blank so you can sign by hand.",
@@ -374,7 +375,7 @@ const contRelatedMore = "For example, in an eviction case there might be a separ
 const CONT_COURT_MORE = "Indiana Legal Help's continuance instructions say court staff will complete the court information and your case number, while the top of the form says to fill out that section to match the other court forms filed in your case.";
 const contCaseSteps = sec => [
   ...caseSteps(sec).filter(s => s.id !== "plaintiff" && s.id !== "courtDate")
-    .map(s => ["courtType", "courtTypeOther", "caseNumber"].includes(s.id) ? { ...s, optional: true, help: `${s.help} This question is optional.`, more: CONT_COURT_MORE }
+    .map(s => ["courtType", "courtTypeOther", "caseNumber"].includes(s.id) ? { ...s, optional: true, more: CONT_COURT_MORE } // "Optional." is under the box: not said twice (BT128)
       : s.id === "caseTypeLetters" ? { ...s, optional: true } : s),
   { id: "role", sec, type: "choice", label: "Who started the case",
     q: "Who started this case?",
@@ -394,8 +395,8 @@ const contRequestSteps = sec => [
     help: "The form asks for the date the court has scheduled your hearing for, including the month, day and year." },
   { id: "reason", sec, type: "textarea", label: "Why you need to change the date",
     q: "Why do you need to change the date of the hearing?",
-    help: "Indiana Legal Help's instructions say you need \"a good reason, which you need to show by giving proof, like a written statement,\" and that the court decides. This tool can't tell you what to write.",
-    more: "The form says: \"Explain why you need more time or are not able to attend your hearing at the scheduled date and time.\"" },
+    // The form's own instruction on screen, not under More behind "This tool can't tell you what to write" (BT128).
+    help: "The form says: \"Explain why you need more time or are not able to attend your hearing at the scheduled date and time.\" Indiana Legal Help's instructions say you need \"a good reason, which you need to show by giving proof, like a written statement,\" and that the court decides." },
   { id: "timeNeeded", sec, type: "text", label: "How much more time you're asking for",
     q: "How much more time are you asking for?",
     help: "The form says to write the number of days or weeks you need before your new court date, and not to write a specific date." },
@@ -413,7 +414,7 @@ const contRequestSteps = sec => [
   { id: "otherAgreed", sec, type: "choice", label: "Did the other party agree", optional: true, showIf: a => a.spokeYet !== "no",
     need: "The form asks you to select one. If it's blank, it will be flagged at the end.",
     q: "Did the other party agree to your request?",
-    help: "The form asks you to select one.",
+    help: "Item 6 of the form asks whether they agreed.", // "select one" is under the answers: not said twice (BT128)
     options: [["Choice1", "They agreed to my continuance request"], ["Choice2", "They did not agree to my continuance request"]] },
 ];
 

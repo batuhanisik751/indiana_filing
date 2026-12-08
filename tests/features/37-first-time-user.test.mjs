@@ -66,8 +66,9 @@ describe("Continuance: not having spoken to the other party yet, and the proof t
   // had no honest answer, and the instructions' line about proof was only in Before you start.
   test("the reason question quotes the instructions on a good reason shown by proof, like a written statement", async () => {
     await reset(p); await pick(p, "continuance"); await walk(p, "reason");
-    assert.equal(await p.textContent("#qhelp"), "Indiana Legal Help's instructions say you need \"a good reason, which you need to show by giving proof, like a written statement,\" and that the court decides. This tool can't tell you what to write.");
-    assert.match(await p.textContent("#qmore"), /^The form says: "Explain why you need more time or are not able to attend your hearing at the scheduled date and time\."$/);
+    // BT128: the form's own instruction first, on screen, not under More.
+    assert.equal(await p.textContent("#qhelp"), "The form says: \"Explain why you need more time or are not able to attend your hearing at the scheduled date and time.\" Indiana Legal Help's instructions say you need \"a good reason, which you need to show by giving proof, like a written statement,\" and that the court decides.");
+    assert.equal(await p.locator("#qmore").count(), 0);
   });
   test("before the date, it asks whether you've spoken to them, quoting item 6", async () => {
     await walk(p, "spokeYet");

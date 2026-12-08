@@ -1199,3 +1199,70 @@ describe("BT151. Answer boxes on screen with a phone sideways, and the long More
     await q.context().close();
   });
 });
+
+describe("BT129. Names and small wording that match", () => {
+  const short = (q, key, title) => q.evaluate(([key, title]) => { const s = nextSteps(key, visibleAnswers()).find(x => x.title === title); return s.short || s.body; }, [key, title]);
+  test("the name question uses the form's word, and the file-method answer is labeled as the question asks", async () => {
+    await inject(p, "respond");
+    const [name, file] = await p.evaluate(() => ["name", "fileMethod"].map(id => visible().find(s => s.id === id)));
+    assert.equal(name.q, "What is your name?"); assert.equal(name.label, "Your name");
+    assert.equal(file.q, "How will you file your forms?"); assert.equal(file.label, "How you'll file");
+    await p.evaluate(() => { mode = "summary"; render(); });
+    assert.doesNotMatch(await p.textContent("#app"), /full legal name|How you'll sign/);
+  });
+  test("the filing fee step says up front that a fee isn't usually charged for each document", async () => {
+    await inject(p, "respond");
+    assert.match(await short(p, "respond", "Filing fee"), /^Indiana Legal Help says a filing fee is generally charged only when a case is started, so it is not usually charged every time a document is filed, and that a fee waiver asks/);
+  });
+  test("the fee waiver's serving step says the case's forms are served, and what service is", async () => {
+    await inject(p, "feewaiver");
+    const t = await short(p, "feewaiver", "Serving the other side");
+    assert.match(t, /^The fee waiver forms say there is no other party to serve\. For the forms that start your case, Indiana Legal Help says it's important that both sides receive official forms, called service of process,/);
+  });
+  test("the footer doesn't say the tool never suggests what to write, and the first screen links straight to the forms", async () => {
+    await reset(p);
+    const foot = await p.textContent("footer");
+    assert.doesNotMatch(foot, /suggest what to write/);
+    assert.match(foot, /This tool explains what each question means and never writes an answer for you\. It does not give legal advice and does not file anything with the court\./);
+    assert.equal(await p.textContent("#moreJump"), "Pick a form directly");
+    await p.click("#moreJump");
+    assert.equal(await p.evaluate(() => document.activeElement.textContent), "Pick a form directly");
+  });
+});
+
+describe("BT128. Each thing said once on question screens", () => {
+  const screen = (q, id) => q.evaluate(id => { cur = visible().findIndex(s => s.id === id); mode = "step"; returnToSummary = false; render(); return document.querySelector(".qmain").textContent + " " + document.querySelector(".qside").textContent; }, id);
+  const count = (t, re) => (t.match(re) || []).length;
+  test("the continuance's case questions say optional once, and the agreement question says select one once", async () => {
+    await inject(p, "continuance");
+    for (const id of ["courtType", "caseNumber"]) {
+      const t = await screen(p, id);
+      assert.equal(count(t, /optional/gi), 1, id);
+    }
+    assert.equal(count(await screen(p, "otherAgreed"), /select one/g), 1);
+    assert.equal(await p.textContent("#qhelp"), "Item 6 of the form asks whether they agreed.");
+  });
+  test("the continuance reason shows the form's own instruction first, on screen", async () => {
+    await inject(p, "continuance");
+    const t = await screen(p, "reason");
+    assert.match(await p.textContent("#qhelp"), /^The form says: "Explain why you need more time or are not able to attend your hearing at the scheduled date and time\." /);
+    assert.doesNotMatch(t, /can't tell you what to write/);
+  });
+  test("the Appearance's note about its page shows on its first question, not on every one; and again with the form shown", async () => {
+    await inject(p, "appearance");
+    const note = /That page is about the Answer\. The Appearance is part of its PDF, on pages 5 and 6\./;
+    const ids = await p.evaluate(() => visible().map(s => s.id));
+    assert.match(await screen(p, ids[0]), note);
+    for (const id of ids.slice(1)) assert.doesNotMatch(await screen(p, id), note, id);
+    await p.evaluate(() => { whereOpen = true; whereForm = sitKey; }); // as "Show it on the form" leaves it
+    assert.match(await screen(p, ids[3]), note);
+    await p.evaluate(() => { whereOpen = false; });
+  });
+  test("a skipped paragraph being taken as true is said on the first list's question and in the summary, which says why it's there", async () => {
+    await inject(p, "respond");
+    assert.equal(count(await screen(p, "admitted"), /take it as true|taken as true|skip as true/g), 1);
+    assert.doesNotMatch(await p.evaluate(() => readyHtml("respond")), /as true/);
+    await p.evaluate(() => { mode = "summary"; render(); });
+    assert.match(await p.textContent("#app"), /The checks can't see the Complaint, so check that every paragraph number of it is in one of your three lists\./);
+  });
+});

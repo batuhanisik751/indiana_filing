@@ -214,7 +214,7 @@ describe("VF3: a character the form can't print is flagged once per answer", () 
     await inject(p, "continuance", { name: "Zo\u00eb \u0141ukasz", role: "other" }); await ready(p);
     const f = await charFlags(p, "name");
     assert.equal(f.length, 1, f.join("\n"));
-    assert.match(f[0], /^Your full name\|.*"\u0141" \(printed as "L"\)/);
+    assert.match(f[0], /^Your name\|.*"\u0141" \(printed as "L"\)/);
     await p.context().close();
   });
   test("edge: the same on the fee waiver, and for the other party's name on the continuance", async () => {
@@ -284,7 +284,7 @@ describe("VF5: a name typed with /s/ isn't signed twice, and is flagged", () => 
     const p = await fresh();
     for (const fileMethod of ["efile", "paper"]) {
       await inject(p, "appearance", { name: "/s/ Pat Example", fileMethod });
-      assert.ok((await flagsFor(p, "name")).some(f => /^check\|Your full name\|Your name starts with "\/s\/"/.test(f)), fileMethod);
+      assert.ok((await flagsFor(p, "name")).some(f => /^check\|Your name\|Your name starts with "\/s\/"/.test(f)), fileMethod);
     }
     await p.context().close();
   });

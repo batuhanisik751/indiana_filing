@@ -311,14 +311,16 @@ function nextSteps(key, a) {
   // 4. Fees and the fee waiver option.
   if (key !== "feewaiver") out.push({
     title: "Filing fee",
-    short: "Indiana Legal Help says a filing fee is usually charged only when a case starts, and that a fee waiver asks the court not to charge a fee you can't afford.",
+    // The direct answer first, not only under More (BT129).
+    short: "Indiana Legal Help says a filing fee is generally charged only when a case is started, so it is not usually charged every time a document is filed, and that a fee waiver asks the court not to charge a fee you can't afford.",
     body: `Indiana Legal Help says a filing fee is generally charged only when a case is started, so it is not usually charged every time a document is filed. If you're asked to pay a fee you can't afford, Indiana Legal Help says a filing fee waiver asks the court to waive (not charge) the fee because you cannot afford to pay it, and its filing fee page points to the fee waiver instructions and form on its "How to File Forms with the Court in Person" page (family law cases have their own form).${mayEfile ? " If you e-file, the E-Filing User Guide says you should set up a waiver payment account with your e-filing provider, and that using it for filings that have no fee, like most appellate filings, and in cases where you've been granted pauper status (fees waived) helps make sure fees aren't charged when they aren't due." : ""}`,
     links: [SOURCES.feeFaq, SOURCES.inPerson, ...(mayEfile ? [SOURCES.efileGuide, SOURCES.waiverAccount] : [])] });
 
   // 5. Serving the other side.
   if (key === "feewaiver") out.push({
     title: "Serving the other side",
-    short: "The fee waiver forms say there is no other party to serve. For the forms that start your case, Indiana Legal Help says to ask the clerk or court about the options and what they cost.",
+    // Read alone, "no other party to serve" said the other side gets nothing, and "serve" wasn't explained (BT129).
+    short: "The fee waiver forms say there is no other party to serve. For the forms that start your case, Indiana Legal Help says it's important that both sides receive official forms, called service of process, and to ask the clerk or court about the options and costs.",
     body: `The fee waiver forms themselves say there is no other party to serve. The forms that start your case are different: Indiana Legal Help's Service FAQ says that when a court case begins, it's important for both sides to know about it and receive official forms, which is called service of process. It says to call the clerk or court first and ask what your service options are and what each one costs. For when you know the person's address, it describes sheriff service, certified mail sent by the clerk, and a private process server, and it also covers what to do if you don't know the address. As of ${FEES_AS_OF}, Indiana Legal Help says the fee to start a case with sheriff service is $185.${mayEfile ? " If you e-file, the E-Filing User Guide says to follow Trial Rule 86(B)(2) when serving a filing that starts a case. That rule says you also file completed summonses designating the manner of service, and that you are responsible for service of process, except that when fees and court costs are waived and the clerk has received the required notice that you are entitled to the waiver, the clerk serves the complaint and summonses." : ""}`,
     links: [SOURCES.serviceFaq, SOURCES.feeFaq, ...(mayEfile ? [SOURCES.efileGuide, SOURCES.tr86] : [])] });
   else out.push({

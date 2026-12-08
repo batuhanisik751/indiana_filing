@@ -213,7 +213,8 @@ describe("Fix 4: More opens on tap, or on hover on a computer, and holds backgro
   const openNow = () => more().evaluate(d => d.open);
   test("a long explanation keeps its instructions on screen, and its background is behind More", async () => {
     await inject(p, "continuance"); await jump(p, "caseNumber");
-    assert.ok((await p.textContent("#qhelp")).startsWith("Indiana case numbers have four parts, like 49D01-2610-CC-001234. The first two digits are the county number. Copy it exactly from your papers. If you don't have them, you can look up your case online or ask the clerk's office. This question is optional."));
+    assert.ok((await p.textContent("#qhelp")).startsWith("Indiana case numbers have four parts, like 49D01-2610-CC-001234. The first two digits are the county number. Copy it exactly from your papers. If you don't have them, you can look up your case online or ask the clerk's office."));
+    assert.equal(await p.textContent("#qneed"), "Optional."); // said once, under the box (BT128)
     assert.doesNotMatch(await p.textContent("#qhelp"), /court staff/, "the background is only behind More");
     assert.equal(await openNow(), false);
     assert.match(await p.textContent("#qmore"), /court staff will complete the court information and your case number/);
@@ -636,7 +637,7 @@ describe("Fix 11: \"My situation is different\" can be reached from above the ca
     await reset(p);
     const [link, firstCard] = await p.evaluate(() => [document.getElementById("moreJump").getBoundingClientRect().top, document.querySelector(".pick[data-kind]").getBoundingClientRect().top]);
     assert.ok(link < firstCard);
-    assert.equal(await p.textContent("#moreJump"), "See other choices");
+    assert.equal(await p.textContent("#moreJump"), "Pick a form directly"); // BT129: was "See other choices"
   });
   test("it opens the other choices and moves focus to them", async () => {
     await reset(p);

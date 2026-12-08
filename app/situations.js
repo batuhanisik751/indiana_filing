@@ -40,7 +40,7 @@ const SITUATIONS = {
     title: "Appearance and Answer",
     bring: "Have the Complaint you received: the Answer goes through its numbered paragraphs. The Answer instructions say you generally have twenty days to file it once you've received the Complaint.",
     ready: [
-      ["The Complaint you received", "The Answer instructions say you must respond to each part (paragraph number) of it, and that the court will take any part you skip as true.", READY_SRC.answer(1)],
+      ["The Complaint you received", "The Answer instructions say you must respond to each part (paragraph number) of it.", READY_SRC.answer(1)], // what a skipped one means is on the first list's question (BT128)
       ["Your defenses, if you have any", "The Answer instructions say you must list your defenses in this initial Answer, and that if you do not list them now, you may lose your right to use them later in the case.", READY_SRC.answer(3)],
       ...READY_ANSWER_CASE,
     ],
@@ -48,7 +48,7 @@ const SITUATIONS = {
     steps: () => [...caseSteps(0), ...youSteps(1), ...contactSteps(2), ...answerSteps(3), ...serviceSteps(4), ...signSteps(5, SIGN_HELP.court)],
     official: { packet: "answerPacket", docs: ["appearance", "answer"], page: LINKS.answerTopic },
     fields: a => [...captionFields(a), ...appearanceFields(a), ...answerFields(a), ...serviceFields(a, true), ...signatureFields(a, "respond")],
-    reminders: ["Check that every paragraph number of the Complaint is in one of your three lists. Indiana Legal Help's instructions say a skipped paragraph will be taken as true."],
+    reminders: ["The checks can't see the Complaint, so check that every paragraph number of it is in one of your three lists. Indiana Legal Help's instructions say a skipped paragraph will be taken as true."],
   },
   appearance: {
     pick: "I'm being sued and want to tell the court I'm representing myself",
