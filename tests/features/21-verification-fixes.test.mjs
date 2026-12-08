@@ -183,7 +183,7 @@ describe("VF12: amounts that can't be right are refused or flagged, and a card n
   test("edge: a 9-digit number in an amount box is flagged as possibly private", async () => {
     const p = await fresh();
     await inject(p, "feewaiver", { bank: "123456789", incomeKinds: "none", expenseKinds: "none" });
-    assert.ok((await flagsFor(p, "bank")).some(f => /^check\|Private information: Money in the bank\|/.test(f)));
+    assert.ok((await flagsFor(p, "bank")).some(f => /^private\|Private information: Money in the bank\|/.test(f)));
     await p.context().close();
   });
   test("edge: a too-large amount that got in another way prints blank and is Missing, and the score agrees", async () => {

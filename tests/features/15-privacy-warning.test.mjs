@@ -12,7 +12,7 @@ const privateFlags = async (id, value, form = "respond") => { await inject(p, fo
 describe("15. Privacy warning", () => {
   test("a Social Security number is flagged, with a link to Rule 5", async () => {
     const f = await privateFlags("defenses", "My SSN is 123-45-6789 and I paid.");
-    assert.match(f[0], /^check\|Private information: Your defenses\|This may be a complete Social Security number\./);
+    assert.match(f[0], /^private\|Private information: Your defenses\|This may be a complete Social Security number\./);
     assert.equal(await p.locator('ul.flags a[href*="rules.incourts.gov/Content/records/rule5"]').count(), 1);
   });
   test("the warning doesn't repeat the number itself", async () => {

@@ -172,7 +172,7 @@ ul.flags .tag { flex: none; min-width: 4.1rem; text-align: center; }
 ul.flags .flagtext { flex: 1 1 10rem; min-width: 0; } /* drops to its own line when the row gets too narrow to read */
 ul.flags li button { flex: none; margin-left: auto; }
 .tag { font-size: .8rem; font-weight: 700; border-radius: 4px; padding: .1rem .45rem; white-space: nowrap; }
-.tag.missing { color: var(--warn); background: var(--warn-bg); }
+.tag.missing, .tag.private { color: var(--warn); background: var(--warn-bg); }
 .tag.check { color: var(--check); background: var(--check-bg); }
 .tag.ok { color: var(--ok); background: var(--ok-bg); }
 .flagtext small { display: block; color: var(--muted); font-size: .9rem; }

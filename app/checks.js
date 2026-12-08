@@ -278,7 +278,8 @@ function runChecks() {
       : privateKind(v, /address/i.test(s.id));
     const kind = kindOf(v);
     // hit: the part of the answer it's about (see privateSpans), selected when the person fixes it.
-    if (kind) flags.push({ level: "check", title: `Private information: ${s.label}`, fix: s.id, link: RULES.acr5, hit: privateSpans(v, kindOf, CASE_NUMBER_BOXES.test(s.id) ? caseTokens(v) : []),
+    // Its own level, not "check": Access to Court Records Rule 5 says to take it out or file it the confidential way (BT126).
+    if (kind) flags.push({ level: "private", title: `Private information: ${s.label}`, fix: s.id, link: RULES.acr5, hit: privateSpans(v, kindOf, CASE_NUMBER_BOXES.test(s.id) ? caseTokens(v) : []),
       why: `${PRIVATE_WHAT[kind]} It will print on the form until you remove it. Access to Court Records Rule 5 says to take these out of court papers unless the case needs them. If yours does, the rule requires filing it on green paper (or as a confidential document if e-filed), plus a copy that leaves it out and an ACR Form.` });
   });
 

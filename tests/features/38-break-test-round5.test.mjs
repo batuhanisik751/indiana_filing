@@ -630,3 +630,33 @@ describe("BT125. \"Not legal advice\" is on the first screen and by the download
     assert.doesNotMatch(await p.textContent(".status"), /found nothing to fix/);
   });
 });
+
+describe("BT126. Turning saving on says it stays on this device, and private information has its own red tag", () => {
+  const announced = async q => { await q.waitForFunction(() => document.getElementById("announce").textContent !== ""); return q.textContent("#announce"); };
+  test("\"Turn on saving\" in the header: the header and the announcement say to turn it off on a shared computer", async () => {
+    const q = await fresh();
+    await inject(q, "appearance");
+    await ready(q); // so "your filled form is ready" isn't announced over it
+    await q.waitForFunction(() => /ready to download/.test(document.getElementById("announce").textContent));
+    await q.click("#saveToggle");
+    assert.equal(await q.textContent("#saveToggle"), "Turn off saving");
+    assert.match(await q.textContent("#privacy"), /only on this device\. On a shared or public computer, turn saving off\. Nothing is sent\.$/);
+    assert.equal(await announced(q), "Saving is on. Your answers are saved only on this device. On a shared or public computer, turn saving off.");
+    await q.click("#saveToggle");
+    assert.equal(await q.textContent("#privacy"), "Not saved on this device. Nothing is sent.");
+    await q.context().close();
+  });
+  test("a Social Security number in a name: a red \"Private\" tag, first, and counted on its own", async () => {
+    await inject(p, "appearance", { name: "Jane Doe 123-45-6789", county: "" });
+    const tags = await p.$$eval("ul.flags .tag", els => els.map(e => [e.textContent, e.className]));
+    assert.deepEqual(tags[0], ["Private", "tag private"]);
+    assert.ok(tags.some(([t]) => t === "Missing"), "the blank county is still Missing");
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".tag.private")).color), await p.evaluate(() => getComputedStyle(document.querySelector(".tag.missing")).color));
+    assert.match(await p.textContent(".status"), /1 with private information, 1 missing, \d+ to double-check\./);
+  });
+  test("edge: with no private information, the count line is as before", async () => {
+    await inject(p, "appearance", { county: "" });
+    assert.match(await p.textContent(".status"), /items? to review before filing\s*1 missing, \d+ to double-check\./);
+    assert.doesNotMatch(await p.textContent(".status"), /private/);
+  });
+});

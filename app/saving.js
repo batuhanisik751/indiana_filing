@@ -302,6 +302,8 @@ function restoreSaved(d, keep) {
   if (keep) keep();
   render();
 }
+// Turning saving on from the header said nothing about shared computers; the first screen's checkbox does (BT126).
+const SHARED_OFF = "On a shared or public computer, turn saving off.";
 function updatePrivacyNote() {
   const btn = document.getElementById("saveToggle");
   if (btn) { btn.hidden = !storageWorks; btn.textContent = savingOn() ? "Turn off saving" : "Turn on saving"; }
@@ -320,8 +322,8 @@ function updatePrivacyNote() {
       : savedHereWhy === "replaced"
       ? "Not saved right now: another tab saved different answers over this copy. Your next change here can save yours again. Nothing is sent."
       : "Not saved right now: the saved copy was deleted in another tab. Your next change saves it again. Nothing is sent.")
-    : working && savedIsMine() ? "Saved only on this device. Nothing is sent."
-    : "Answers save only on this device. Nothing is sent.";
+    : working && savedIsMine() ? `Saved only on this device. ${SHARED_OFF} Nothing is sent.`
+    : `Answers save only on this device. ${SHARED_OFF} Nothing is sent.`;
 }
 // The page's own events can come while its files are still loading, when what these handlers use (in state.js and
 // later files) isn't there yet: Firefox gives a new tab focus then, and the handler threw (found by the Firefox run on
@@ -480,9 +482,9 @@ function setSaving(on) {
   updatePrivacyNote();
   // Say "saved" only when a copy really is on the device.
   const stored = saveOk && savedIsMine();
-  announce(on ? (sitKey && hasAnswers() && stored ? "Saving is on. Your answers are saved on this device."
+  announce(on ? `${sitKey && hasAnswers() && stored ? "Saving is on. Your answers are saved only on this device."
       : sitKey && hasAnswers() ? "Saving is on, but your answers couldn't be saved on this device."
-      : "Saving is on. Your answers will be saved on this device.")
+      : "Saving is on. Your answers will be saved only on this device."} ${SHARED_OFF}`
     : "Saving is off. Your answers aren't saved on this device.");
   return true;
 }

@@ -10,7 +10,8 @@ function splitWhy(why) {
   return [t, ""];
 }
 // Private information first (it prints on a public form), then what's missing, then what to double-check.
-const flagRank = x => /^Private information/.test(x.title) ? 0 : x.level === "missing" ? 1 : 2;
+const flagRank = x => x.level === "private" ? 0 : x.level === "missing" ? 1 : 2;
+const TAGS = { private: "Private", missing: "Missing", check: "Check" };
 // One line per flag. A missing answer shows its title, and why it's needed opens on tap. A check also shows the first
 // sentence of its reason, since that says what to look at, and the rest opens on tap.
 function flagHtml(x, i, flags) {
@@ -22,7 +23,7 @@ function flagHtml(x, i, flags) {
   const text = more ? moreHtml(`${esc(rest)}${link}`, "", `flag:${x.fix || ""}:${x.title}:${nth}`, { cls: "flagwhy", summaryHtml: title, bodyId: `whyB${i}` }) : title;
   const desc = [lead ? `whyA${i}` : "", more ? `whyB${i}` : ""].filter(Boolean).join(" ");
   return `
-      <li><span class="tag ${x.level}">${x.level === "missing" ? "Missing" : "Check"}</span>
+      <li><span class="tag ${x.level}">${TAGS[x.level]}</span>
       <span class="flagtext">${text}</span>
       ${x.fix ? `<button class="ghost small" data-fix="${x.fix}"${x.hit && x.hit.length ? ` data-hit="${x.hit.map(h => h.join("-")).join(",")}"` : ""} aria-label="Fix: ${esc(x.title)}${sameTitle(flags, x) > 1 ? ` (${flags.filter(y => y.title === x.title).indexOf(x) + 1} of ${sameTitle(flags, x)})` : ""}"${desc ? ` aria-describedby="${desc}"` : ""}>Fix</button>` : ""}</li>`;
 }
@@ -241,7 +242,7 @@ function renderSummary(rerender = false) {
   ensurePdf();
   const flags = [...runChecks(), ...pdfFlags()].sort((x, y) => flagRank(x) - flagRank(y)); // a stable sort: the checks' own order stays within each group
   const marked = markedParts(flags);
-  const missing = flags.filter(x => x.level === "missing").length;
+  const missing = flags.filter(x => x.level === "missing").length, priv = flags.filter(x => x.level === "private").length;
   const checking = pdfState.busy || !pdfState.key; // the PDF's own checks aren't in yet
   const failed = !!pdfState.error; // the PDF's own checks never ran
   const ready = flags.length === 0 && !checking && !failed;
@@ -283,7 +284,7 @@ function renderSummary(rerender = false) {
     <div class="status ${ready ? "ready" : "notready"}" tabindex="-1">
       <strong>${ready ? "Nothing to review." : flags.length ? `${flags.length} item${flags.length > 1 ? "s" : ""} to review before filing` : failed ? "We couldn't make your filled form." : "Checking your filled form…"}</strong>
       <span class="unsaved" hidden></span>
-      ${ready ? `${CHECKS_CANT} Read it over once more before you file it yourself.` : flags.length ? `${missing} missing, ${flags.length - missing} to double-check. Tap "Fix" to go back to that question.${checking ? " Still checking the filled form…" : failed ? " The checks on the filled form didn't finish." : ""}` : failed ? "The checks on the filled form didn't finish. See below." : pdfSlow ? "This is taking longer than usual." : "This takes a few seconds."}
+      ${ready ? `${CHECKS_CANT} Read it over once more before you file it yourself.` : flags.length ? `${priv ? `${priv} with private information, ` : ""}${missing} missing, ${flags.length - missing - priv} to double-check. Tap "Fix" to go back to that question.${checking ? " Still checking the filled form…" : failed ? " The checks on the filled form didn't finish." : ""}` : failed ? "The checks on the filled form didn't finish. See below." : pdfSlow ? "This is taking longer than usual." : "This takes a few seconds."}
     </div>
     ${flags.length ? `<ul class="flags">${flags.map((x, i) => flagHtml(x, i, flags)).join("")}</ul>` : ""}
     ${moreHtml(`<ul class="facts howchecks">${checksHowFor(sitKey).map(c => `<li><strong>${esc(c.title)}.</strong> ${esc(c.says)}${c.src.length ? ` <small class="src">Source: ${c.src.map(l => `<a href="${l.href}" target="_blank" rel="noopener">${esc(l.text.replace(/^Read (?:the )?/, ""))}</a>`).join(", ")}</small>` : ""}</li>`).join("")}</ul>`, "How this tool checks your answers", "howchecks", { cls: "howchecks nohover" })}
