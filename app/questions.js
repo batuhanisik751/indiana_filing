@@ -293,10 +293,11 @@ const needLine = (s, a) => chosenKind(s, a) ? "Needed because you checked it. If
 // How wages are paid (payType): blank is by the hour, as the form itself asks. PAY_PERIODS turn pay into a month's pay.
 const salaried = a => a.payType === "salary" || a.payType === "job";
 const PAY_PERIODS = {
-  year: { pick: "Per year", per: "per year", perMonth: 1 / 12 },
-  month: { pick: "Per month", per: "per month", perMonth: 1 },
-  twoWeeks: { pick: "Every two weeks", per: "every two weeks", perMonth: 26 / 12 },
-  week: { pick: "Per week", per: "per week", perMonth: 52 / 12 },
+  // How many in a year: a month's pay is the pay times this over 12, worked out in whole cents (BT147).
+  year: { pick: "Per year", per: "per year", perYear: 1 },
+  month: { pick: "Per month", per: "per month", perYear: 12 },
+  twoWeeks: { pick: "Every two weeks", per: "every two weeks", perYear: 26 },
+  week: { pick: "Per week", per: "per week", perYear: 52 },
 };
 const payEntered = a => salaried(a) ? toNum(a.payAmount) > 0 : toNum(a.hourlyRate) > 0;
 const fwIncomeSteps = sec => [

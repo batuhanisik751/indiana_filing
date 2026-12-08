@@ -1301,3 +1301,38 @@ describe("BT140. Small wording points on questions", () => {
     assert.doesNotMatch(t, /Found the title\?/);
   });
 });
+
+describe("BT147. Wage rounding and tiny hours", () => {
+  const WAGE = { incomeKinds: ["wages"], payType: "salary", hoursPeriod: "month", monthlyHours: "160" };
+  test("pay every two weeks: every exact half cent rounds the same way, up (none of $0.03 to $2,000 rounds down)", async () => {
+    await inject(p, "feewaiver", { ...WAGE, payPeriod: "twoWeeks", payAmount: "0.27" });
+    const bad = await p.evaluate(() => {
+      const out = [];
+      for (let c = 3; c <= 200000; c += 6) { // c x 26 / 12 is a whole cent and a half exactly when c is 3 more than a multiple of 6
+        const want = (c * 13 + 3) / 6; // the half cent rounded up
+        const got = wageCents({ ...visibleAnswers(), payAmount: (c / 100).toFixed(2) });
+        if (got !== want) out.push(`${(c / 100).toFixed(2)}: ${got} not ${want}`);
+      }
+      return out.slice(0, 5);
+    });
+    assert.deepEqual(bad, []);
+    // $0.27 every two weeks is 58.5 cents a month: $0.59, not $0.58.
+    assert.equal(await p.evaluate(() => wages(visibleAnswers())), 0.59);
+  });
+  test("edge: per year and per week, and by the hour per week, the same", async () => {
+    await inject(p, "feewaiver", { ...WAGE, payPeriod: "year", payAmount: "0.06" });
+    assert.equal(await p.evaluate(() => wageCents(visibleAnswers())), 1); // 0.5 cent a month, up
+    await inject(p, "feewaiver", { ...WAGE, payPeriod: "week", payAmount: "40000" });
+    assert.equal(await p.evaluate(() => wages(visibleAnswers())), 173333.33);
+    await inject(p, "feewaiver", { incomeKinds: ["wages"], payType: "hourly", hourlyRate: "0.03", hoursPeriod: "week", monthlyHours: "3" });
+    assert.equal(await p.evaluate(() => wageCents(visibleAnswers())), 39); // 3 cents x 3 x 52 / 12 = 39 cents exactly
+  });
+  test("0.0000001 hours prints as digits, not \"1e-7\", on the summary and in the form", async () => {
+    await inject(p, "feewaiver", { incomeKinds: ["wages"], payType: "hourly", hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "0.0000001" });
+    const rows = await p.evaluate(() => SITUATIONS.feewaiver.fields(visibleAnswers()).filter(r => /^Hours/.test(r.label)).map(r => [r.value, r.pdf.map(x => x.value)]));
+    assert.deepEqual(rows, [["0.0000001", ["0.0000001"]]]);
+    await inject(p, "feewaiver", { incomeKinds: ["wages"], payType: "hourly", hourlyRate: "12.50", hoursPeriod: "week", monthlyHours: "0.0000001" });
+    const week = await p.evaluate(() => JSON.stringify(SITUATIONS.feewaiver.fields(visibleAnswers()).filter(r => /^Hours/.test(r.label))));
+    assert.doesNotMatch(week, /e-/);
+  });
+});

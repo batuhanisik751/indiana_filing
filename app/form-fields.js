@@ -128,9 +128,13 @@ const hoursPerMonth = a => weeklyHours(a) ? Math.round(toNum(a.monthlyHours) * 5
 // hourly wage times the hours (per week times 52 over 12, not the rounded hours), or a salary or pay by the job changed
 // into a month's pay. Not the rounded hourly figure times the rounded hours: that printed $40,000 a year as $3,333.71 a
 // month (Indiana Legal Help's review).
+// Whole cents times whole numbers first, then one division: 26/12 as a fraction made $0.03 every two weeks 6.499...
+// cents, so exact half cents rounded down for some amounts and up for others (BT147).
 const wageCents = a => !salaried(a)
-  ? Math.round(Math.round(amountOf(a.hourlyRate) * 100) * (weeklyHours(a) ? toNum(a.monthlyHours) * 52 / 12 : toNum(a.monthlyHours)))
-  : PAY_PERIODS[a.payPeriod] ? Math.round(Math.round(amountOf(a.payAmount) * 100) * PAY_PERIODS[a.payPeriod].perMonth) : 0;
+  ? Math.round(weeklyHours(a) ? Math.round(amountOf(a.hourlyRate) * 100) * toNum(a.monthlyHours) * 52 / 12 : Math.round(amountOf(a.hourlyRate) * 100) * toNum(a.monthlyHours))
+  : PAY_PERIODS[a.payPeriod] ? Math.round(Math.round(amountOf(a.payAmount) * 100) * PAY_PERIODS[a.payPeriod].perYear / 12) : 0;
+// Hours as plain digits: 0.0000001 printed "1e-7" (BT147).
+const plainNum = n => n.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 20 });
 // Cents per hour, for the form's per-hour line. By the hour, as typed. A salary or pay by the job: the month's pay over the
 // hours per month, to the cent; times the printed hours it can be a few cents off the month's pay, which is what's sworn to.
 const payRateCents = a => !salaried(a) ? Math.round(amountOf(a.hourlyRate) * 100)
@@ -254,10 +258,10 @@ function feeWaiverFields(a) {
           [{ t: "text", name: "HourlyRate", value: amountOrBlank(a.hourlyRate) }]),
     // Per week, the form gets the month's hours, worked out, so the row can't be changed on the form itself either.
     ...(hasWages ? [weekly
-      ? { from: ["hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Hours per month (worked out from hours per week)", `${hoursPerMonth(a)} (${toNum(a.monthlyHours)} a week)`, "monthlyHours",
-          [{ t: "text", name: "MonthlyHours", value: String(hoursPerMonth(a)) }]) }
+      ? { from: ["hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Hours per month (worked out from hours per week)", `${plainNum(hoursPerMonth(a))} (${plainNum(toNum(a.monthlyHours))} a week)`, "monthlyHours",
+          [{ t: "text", name: "MonthlyHours", value: plainNum(hoursPerMonth(a)) }]) }
       : f(FORM.fwMotion, weekBlank ? "Hours per week (changed into hours per month for the form)" : "Hours per month", hoursOpen ? WAGES_WAIT.hoursPeriod : a.monthlyHours, hoursOpen ? "hoursPeriod" : "monthlyHours",
-          [{ t: "text", name: "MonthlyHours", value: !hoursOpen && isNum(a.monthlyHours) ? String(toNum(a.monthlyHours)) : "" }])] : []),
+          [{ t: "text", name: "MonthlyHours", value: !hoursOpen && isNum(a.monthlyHours) ? plainNum(toNum(a.monthlyHours)) : "" }])] : []),
     { from: ["hourlyRate", "payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per month (worked out for you)", hasWages && !waitOn ? `$${money(wages(a))}` : "Left blank", hasWages ? waitOn || (salaried(a) ? "payAmount" : "monthlyHours") : salaried(a) ? "payAmount" : "hourlyRate",
       [{ t: "text", name: "MonthlyIncome", value: hasWages && !waitOn ? money(wages(a)) : "" }]) },
     ...INCOME.map(([k, label, , name]) => amountRow(FORM.fwMotion, label, k, a, name)),
