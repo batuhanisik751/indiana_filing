@@ -80,7 +80,7 @@ describe("Continuance: not having spoken to the other party yet, and the proof t
     assert.ok(!["spokeDate", "otherAgreed"].includes(await step(p)), await step(p));
     await inject(p, "continuance", { spokeYet: "no", spokeDate: "", otherAgreed: "" });
     const flags = await p.evaluate(() => runChecks().filter(f => /^(spokeYet|spokeDate|otherAgreed)$/.test(f.fix) || /spoke|agree/i.test(f.title)).map(f => `${f.level}|${f.title}|${f.why}`));
-    assert.deepEqual(flags, ["check|Spoke to the other party|You said you haven't spoken to the other party yet. Item 6 of this sworn form says you spoke to them about filing this continuance on a date, and whether they agreed, so it will be blank. If you can't reach them, you can ask free legal help."]);
+    assert.deepEqual(flags, ["check|Spoke to the other party|Item 6 of this sworn form will still print \"I spoke to the other party involved in this case about filing this continuance with the court on\" with the date blank, though you said you haven't spoken to them yet. Both of its choices about whether they agreed also say you spoke to them, so neither is checked. If you can't reach them, you can ask free legal help what to do."]);
   });
   test("edge: Yes, or skipping it, asks the date and whether they agreed, as before", async () => {
     for (const v of ["yes", ""]) {

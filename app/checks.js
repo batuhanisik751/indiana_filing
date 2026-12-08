@@ -523,7 +523,9 @@ function runChecks() {
       flags.push({ level: "check", title: "How much more time you're asking for", why: `This doesn't say a number of days or weeks, and it will print as typed. The form says to write the number of days or weeks you need, like "2 weeks" or "30 days".`, fix: "timeNeeded" });
     // Both options on this sworn form say a conversation happened, so leaving it blank isn't called Missing.
     if (has("spokeYet") && a.spokeYet === "no")
-      flags.push({ level: "check", title: "Spoke to the other party", fix: "spokeYet", why: "You said you haven't spoken to the other party yet. Item 6 of this sworn form says you spoke to them about filing this continuance on a date, and whether they agreed, so it will be blank. If you can't reach them, you can ask free legal help." });
+      // What prints comes first, since only the first sentence shows before a tap: the form's own words stay on it, under
+      // oath, with the date blank (BT117). What to do instead is for free legal help, linked as the flags below are.
+      flags.push({ level: "check", title: "Spoke to the other party", fix: "spokeYet", why: "Item 6 of this sworn form will still print \"I spoke to the other party involved in this case about filing this continuance with the court on\" with the date blank, though you said you haven't spoken to them yet. Both of its choices about whether they agreed also say you spoke to them, so neither is checked. If you can't reach them, you can ask free legal help what to do.", link: { href: LINKS.getHelp, text: "Find free legal help" } });
     if (has("otherAgreed") && empty(a.otherAgreed))
       flags.push({ level: "check", title: "Did the other party agree", why: "The Verified Motion for Continuance asks you to select whether the other party agreed. It will be blank. If you haven't spoken to them, you can ask free legal help what to do.", fix: "otherAgreed", blank: true, link: { href: LINKS.getHelp, text: "Find free legal help" } });
     if (has("spokeDate") && empty(a.spokeDate))

@@ -95,3 +95,14 @@ describe("BT153. A copy saved during an edit reopens on that question, so Cancel
     await q.context().close();
   });
 });
+
+describe("BT117. \"Not yet\" says up front that item 6 still prints \"I spoke to the other party\"", () => {
+  // Only a flag's first sentence shows before a tap; it said only "You said you haven't spoken to the other party yet."
+  test("the flag's first line says what prints, under oath, and it links free legal help", async () => {
+    await inject(p, "continuance", { spokeYet: "no", spokeDate: "", otherAgreed: "" });
+    await p.evaluate(() => { mode = "summary"; render(); });
+    const li = p.locator("li", { has: p.locator(".ftitle", { hasText: "Spoke to the other party" }) });
+    assert.equal(await li.locator("small").first().textContent(), "Item 6 of this sworn form will still print \"I spoke to the other party involved in this case about filing this continuance with the court on\" with the date blank, though you said you haven't spoken to them yet.");
+    assert.equal(await li.locator('a[href]').getAttribute("href"), await p.evaluate(() => LINKS.getHelp));
+  });
+});
