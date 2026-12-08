@@ -2,7 +2,7 @@
 // fixed most important first.
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { fresh, close, inject, editHere, fieldRows } from "../lib.mjs";
+import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
@@ -51,5 +51,47 @@ describe("BT142. With Per week chosen and no hours yet, the boxes to fill them i
     assert.equal(await row(p, "Hours per month"), "");
     await inject(p, "feewaiver", { ...WEEK, hoursPeriod: "" });
     assert.equal(await row(p, "Hours per month"), "");
+  });
+});
+
+describe("BT153. A copy saved during an edit reopens on that question, so Cancel drops the change", () => {
+  // The copy kept the question's place, not its name. Questions added before it (the wage questions, "Have you spoken to
+  // the other party?") moved it, so an older copy reopened one or two questions early; mid-edit, Cancel there put back
+  // that earlier question, and the change never saved printed on the sworn form.
+  const editThenReload = async (form, over, id, typed, change = d => d) => {
+    const q = await fresh();
+    await q.click("#saveToggle");
+    await inject(q, form, over);
+    await q.evaluate(() => saveProgress());
+    await editAnswer(q, id);
+    await q.fill("#ans", typed);
+    await q.evaluate(() => saveProgress());
+    await q.evaluate(([k, f]) => { const d = JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(new Function("d", f)(d))); }, [SAVED, `return (${change})(d)`]);
+    await q.reload(); await q.waitForSelector("#app h1");
+    if (await q.locator("#resume").count()) await q.click("#resume");
+    await q.waitForSelector("#back");
+    return q;
+  };
+  // What a copy saved by the code before the question was added looks like: no id, and a place one question earlier.
+  const older = String(d => { delete d.at; d.cur -= 1; return d; });
+  test("an older copy, editing the continuance's service address: it reopens there, and Cancel keeps the saved address", async () => {
+    const q = await editThenReload("continuance", {}, "svc1Address", "99 Wrong Rd, Gary, IN 46402", older);
+    assert.equal(await step(q), "svc1Address");
+    assert.equal(await q.inputValue("#ans"), "99 Wrong Rd, Gary, IN 46402");
+    await q.click("#back");
+    assert.equal(await q.evaluate(() => answers.svc1Address), "2 Oak St, Fort Wayne, IN 46802");
+    await q.context().close();
+  });
+  test("an older copy, editing the fee waiver's hourly wage: Cancel keeps $12.37", async () => {
+    const q = await editThenReload("feewaiver", { incomeKinds: "wages", payType: "hourly", hourlyRate: "12.37" }, "hourlyRate", "13.00", older);
+    assert.equal(await step(q), "hourlyRate");
+    await q.click("#back");
+    assert.equal(await q.evaluate(() => answers.hourlyRate), "12.37");
+    await q.context().close();
+  });
+  test("edge: a new copy keeps the question's id, and reopens there even if its place has moved", async () => {
+    const q = await editThenReload("continuance", {}, "svc1Address", "99 Wrong Rd, Gary, IN 46402", String(d => { if (d.at !== "svc1Address") throw new Error(`at: ${d.at}`); d.cur -= 2; return d; }));
+    assert.equal(await step(q), "svc1Address");
+    await q.context().close();
   });
 });

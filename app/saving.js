@@ -177,7 +177,7 @@ function saveProgress() {
   // What a reload won't bring back, so that page can say it's gone.
   const dropped = [...new Set([...clearedContact, ...steps.filter(s => !keptIds.has(s.id) && guarded(s.id) && !empty(answers[s.id])).map(s => s.id)])];
   const data = { v: 1, sitKey, ...(dropped.length ? { cleared: dropped } : {}), ...(caseConfirmFor ? { caseConfirmFor } : {}), answers: Object.fromEntries(keptNow.map(s => [s.id, inCopy[s.id]])), unsure: Object.fromEntries(Object.entries(unsure).filter(([k]) => keptIds.has(k))),
-    cur, mode: fromSummary ? "summary" : "step", triage: triageBeforeEdit && mode !== "step" && mode !== "summary" ? triageBeforeEdit : triage,
+    cur, ...(mode === "step" && visible()[cur] ? { at: visible()[cur].id } : {}), mode: fromSummary ? "summary" : "step", triage: triageBeforeEdit && mode !== "step" && mode !== "summary" ? triageBeforeEdit : triage,
     fromTriage, fromNotSure, draft: mode === "step" ? draft : null,
     // What's typed in a box opened on the summary is kept too, as the question keeps it (an emptied answer stays out above).
     ...(mode === "summary" && inlineEdit && typeof inlineEdit.value === "string" ? { inline: { id: inlineEdit.id, nth: Math.max(0, inlineEdit.nth), value: inlineEdit.value, ...(inlineEdit.erased ? { erased: true } : {}) } } : {}),
@@ -271,7 +271,12 @@ function restoreSaved(d, keep) {
     if (!empty(d.draft.value) && !(d.edit && d.mode !== "summary")) delete unsure[d.draft.id];
   }
   triage = cleanTriage(d.triage); fromTriage = d.fromTriage === true; fromNotSure = d.fromNotSure === true;
-  cur = Number.isInteger(d.cur) && d.cur > 0 ? d.cur : 0; returnToSummary = false;
+  // The open question is found by its id, not its place: a question added before it moved it, and a copy saved during an
+  // edit reopened on the question before, where Cancel kept the change that was never saved (BT153). Copies saved before
+  // the id was kept carry it as what was typed on that question, or as the answer being edited.
+  const at = [d.at, d.draft?.id, d.edit?.original?.id].find(x => typeof x === "string" && x);
+  const atIndex = at ? visible().findIndex(s => s.id === at) : -1;
+  cur = atIndex >= 0 ? atIndex : Number.isInteger(d.cur) && d.cur > 0 ? d.cur : 0; returnToSummary = false;
   // An edit started from the summary carries on as an edit.
   const ids = new Set(steps.map(s => s.id));
   if (d.edit && typeof d.edit === "object" && d.mode !== "summary") {
