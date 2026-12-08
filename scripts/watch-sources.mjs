@@ -1,6 +1,8 @@
-// Checks that what the tool keeps from Indiana Legal Help still matches Indiana Legal Help's site:
-//  - each official form in forms/ is still linked from its page there, and the file there is byte for byte the same;
-//  - each fact the tool repeats (fees, the Help Desk's hours and focus) is still said on its page.
+// Checks that what the tool keeps from its sources still matches them:
+//  - each official form in forms/ is still linked from its Indiana Legal Help page, and the file there is byte for byte
+//    the same;
+//  - each fact or rule the tool repeats (fees, the Help Desk's hours and focus, the court rules it quotes) is still said
+//    on its page.
 // The list is the app's own: OFFICIAL[...].ilh and QUOTED in app/official-forms.js. GitHub Actions runs this every
 // week (.github/workflows/watch-sources.yml) and fails when something changed. Run it from the repo root:
 //
@@ -69,8 +71,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const sources = loadSources();
   const problems = await watch(sources);
   if (problems.length) {
-    console.error(`${problems.length} thing(s) changed on Indiana Legal Help's site:\n${problems.map(p => `- ${p}`).join("\n")}`);
+    console.error(`${problems.length} thing(s) changed at the sources:\n${problems.map(p => `- ${p}`).join("\n")}`);
     process.exit(1);
   }
-  console.log(`All ${sources.forms.length} forms and ${sources.quotes.length} quoted facts still match Indiana Legal Help's site.`);
+  console.log(`All ${sources.forms.length} forms and ${sources.quotes.length} quoted facts and rules still match their sources.`);
 }

@@ -35,6 +35,28 @@ const QUOTED = {
     says: ["file a new case in civil court: $157", "sheriff service of process: $185"] },
   helpDesk: { href: LINKS.helpDesk, checked: "2026-12-04",
     says: ["open weekdays from 10am-2pm ET", "housing legal navigators", "Currently it focuses on housing legal issues like eviction"] },
+  // The court rules and other pages the tool quotes, so a changed rule is noticed too (BT116): Trial Rule 6 changed on
+  // July 1, 2026. Each phrase is the rule's own words, as the tool quotes or relies on them.
+  serviceFaq: { href: "https://indianalegalhelp.org/service-frequently-asked-questions/", checked: "2026-12-09",
+    says: ["it's important for both sides to know about it and receive official forms", "service of process"] },
+  evictionFaq: { href: "https://indianalegalhelp.org/eviction-frequently-asked-questions/", checked: "2026-12-09",
+    says: ["without hearing your side of the story"] },
+  trialRule3_1: { href: "https://rules.incourts.gov/Content/trial/rule3-1/current.htm", checked: "2026-12-09",
+    says: ["such additional matters specified by state or local rule required to maintain the information management system"] },
+  trialRule11_1: { href: "https://rules.incourts.gov/Content/trial/rule11-1/current.htm", checked: "2026-12-09",
+    says: ["mailing address, telephone number, and email address, if available"] },
+  trialRule41: { href: "https://rules.incourts.gov/Content/trial/rule41/current.htm", checked: "2026-12-09",
+    says: ["failure to comply with these rules", "operates as an adjudication upon the merits"] },
+  trialRule55: { href: "https://rules.incourts.gov/Content/trial/rule55/current.htm", checked: "2026-12-09",
+    says: ["failed to plead or otherwise comply with these rules"] },
+  trialRule86: { href: "https://rules.incourts.gov/Content/trial/rule86/current.htm", checked: "2026-12-09",
+    says: ["Protection Order Registry"] },
+  smallClaimsRule4: { href: "https://rules.incourts.gov/Content/small-claims/rule4/current.htm", checked: "2026-12-09",
+    says: ["deemed at issue without responsive pleadings"] },
+  // The case type headings and Marion County's nine township small claims courts, which the case number check names.
+  adminRule8: { href: "https://rules.incourts.gov/Content/admin/rule8/current.htm", checked: "2026-12-09",
+    says: ["Small Claims Case Types", ...["Center Division", "Decatur Division", "Lawrence Division", "Perry Division", "Pike Division",
+      "Warren Division", "Washington Division", "Wayne Division", "Franklin Township"].map((c, i) => `49K0${i + 1} Marion County Small Claims Court, ${c}`)] },
 };
 
 // Words on the forms, as the official instructions define them under "Terms You May Need to Know" (or, for a form's

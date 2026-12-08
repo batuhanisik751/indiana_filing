@@ -63,9 +63,9 @@ These copies were downloaded on November 2, 2026. Indiana Legal Help may post ne
 The forms are stored in the tool, so the tool works offline and never sends anything anywhere. That also means a revised form, or a changed fact the tool repeats, would go unnoticed. So `scripts/watch-sources.mjs` checks them against Indiana Legal Help's site:
 
 - each stored form is still linked from its Indiana Legal Help page, and the file there is byte for byte the same as the one in `forms/`;
-- each fact the tool repeats, listed in `QUOTED` in `app/official-forms.js` (the filing fees, and the Help Desk's hours and housing focus), is still said on its page.
+- each fact the tool repeats, listed in `QUOTED` in `app/official-forms.js`, is still said on its page: the filing fees, the Help Desk's hours and housing focus, the words the tool quotes from the court rules (Trial Rules 3.1, 11.1, 41, 55 and 86, Small Claims Rule 4, and Administrative Rule 8's case types and Marion County courts), and Indiana Legal Help's Service and Eviction FAQs.
 
-GitHub Actions runs it every Monday (`.github/workflows/watch-sources.yml`). A failed run is emailed to whoever last changed that workflow's schedule, and its log says what changed. To run it by hand, from the repo root:
+GitHub Actions runs it every Monday (`.github/workflows/watch-sources.yml`), and its log says what changed. GitHub emails a failed scheduled run only to whoever last changed that workflow's schedule, so a failed run also opens an issue titled "Source watch found a change" (or adds to the open one), which notifies everyone watching the repository. GitHub turns off scheduled runs in a public repository after 60 days with no activity; if the Actions tab says the workflow is disabled, enable it there, or run the watch by hand. To run it by hand, from the repo root:
 
 ```bash
 node scripts/watch-sources.mjs

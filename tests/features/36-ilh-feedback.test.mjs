@@ -51,7 +51,8 @@ describe("Upkeep: the source watch", () => {
       assert.match(f.page, /^https:\/\/indianalegalhelp\.org\//);
       assert.match(f.pdf, /^https:\/\/indianalegalhelp\.org\/wp-content\/uploads\/.+\.pdf$/);
     }
-    assert.deepEqual(quotes.map(q => q.key), ["fees", "helpDesk"]);
+    assert.deepEqual(quotes.map(q => q.key), ["fees", "helpDesk", "serviceFaq", "evictionFaq", "trialRule3_1", "trialRule11_1", "trialRule41", "trialRule55",
+      "trialRule86", "smallClaimsRule4", "adminRule8"]); // the rules too (BT116)
     for (const q of quotes) { assert.ok(q.says.length > 0); assert.match(q.checked, /^20\d\d-\d\d-\d\d$/); }
   });
   test("it passes when the page still links the same file and still says the quoted phrase", async () => {
