@@ -2,7 +2,7 @@
 // fixed most important first.
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED } from "../lib.mjs";
+import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
@@ -206,5 +206,46 @@ describe("BT143. Changing per week or per month, or the pay period, in an edit a
     await inject(p, "feewaiver", { ...HOURLY, hoursPeriod: "week", monthlyHours: "40" });
     await pickAndSave(p, "hoursPeriod", "week");
     assert.equal(await step(p), "summary");
+  });
+});
+
+describe("BT112. A double tap on Continue moves on one question even when the tap and the new screen share a millisecond", () => {
+  // Safari's clock moves in whole milliseconds. On a busy phone the first tap, its click and the screen it drew landed
+  // in the same one, so "drawn after the first tap" failed and the second tap answered or skipped the next question.
+  // The page's clock is stopped here so every tap and draw share one moment, as they did then.
+  const stopClock = q => q.evaluate(() => { const at = performance.now(); performance.now = () => at; });
+  const tapTwice = async (q, sel) => {
+    await q.locator(sel).scrollIntoViewIfNeeded();
+    const b = await q.locator(sel).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await q.touchscreen.tap(x, y); await q.waitForTimeout(130); await q.touchscreen.tap(x, y); await q.waitForTimeout(300);
+  };
+  test("with the clock stopped, two taps on Continue, question after question: each moves on by one, nothing marked or chosen", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
+    await q.evaluate(() => startSituation("respond"));
+    await stopClock(q);
+    for (let i = 0; i < 8; i++) {
+      const s = await q.evaluate(() => (mode === "step" ? { id: visible()[cur].id, type: visible()[cur].type, cur } : null));
+      if (!s) break;
+      if (["text", "textarea", "email", "tel"].includes(s.type)) await q.fill("#ans", VALUES[s.id] ?? "x");
+      else if (s.type === "choice") await q.locator("input[name=ans]").first().check({ force: true });
+      await tapTwice(q, "#next");
+      const now = await q.evaluate(() => ({ cur, id: mode === "step" ? visible()[cur].id : mode, marked: Object.keys(unsure).filter(k => unsure[k]) }));
+      assert.equal(now.cur, s.cur + 1, `${s.id}: moved on by one`);
+      assert.deepEqual(now.marked, [], `${s.id}: nothing marked "I'm not sure"`);
+      assert.equal(await q.evaluate(id => answers[id], now.id), undefined, `${now.id}: not answered by the second tap`);
+    }
+    await q.context().close();
+  });
+  test("edge: two quick taps on one box, with no new screen in between, both count (it ends unticked)", async () => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
+    await inject(q, "feewaiver", {});
+    await q.evaluate(() => { cur = visible().findIndex(s => s.id === "incomeKinds"); mode = "step"; returnToSummary = false; render(); });
+    await q.locator("input[name=ans]:checked").evaluateAll(cs => cs.forEach(c => c.click()));
+    await q.waitForTimeout(600); // past the half second after a screen is drawn, when a mouse's double-click is ignored
+    await stopClock(q);
+    const box = q.locator('input[name=ans][value="wages"]');
+    await tapTwice(q, 'input[name=ans][value="wages"]');
+    assert.equal(await box.isChecked(), false);
+    await q.context().close();
   });
 });

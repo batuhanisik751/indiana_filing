@@ -3,16 +3,18 @@
 // count of 2. Safari on a touch screen gives every tap a count of 1, so there a second tap near the first, within half
 // a second, with a new screen drawn in between, is ignored too (BT67).
 // Only the click that comes from that tap itself: the last press was a touch, and its click hasn't come yet.
-let drawnAt = -1e9, tapNow = null, tapBefore = null;
+// "Drawn in between" counts screens, not times: Safari's clock moves in whole milliseconds, and on a busy phone the
+// first tap and the screen it draws can share one, so a time check let the second tap through (BT112).
+let drawnAt = -1e9, screensDrawn = 0, tapNow = null, tapBefore = null;
 document.addEventListener("pointerdown", e => {
   if (e.pointerType !== "touch") { tapNow = tapBefore = null; return; }
-  tapBefore = tapNow; tapNow = { x: e.clientX, y: e.clientY, at: performance.now() };
+  tapBefore = tapNow; tapNow = { x: e.clientX, y: e.clientY, at: performance.now(), drawn: screensDrawn };
 }, true);
 const secondTap = () => {
   const t = tapNow, b = tapBefore;
   if (!t || t.clicked) return false;
   t.clicked = true;
-  return !!(b && t.at - b.at < 500 && drawnAt > b.at && drawnAt < t.at && Math.hypot(t.x - b.x, t.y - b.y) < 40 && performance.now() - t.at < 1000);
+  return !!(b && t.at - b.at < 500 && t.drawn > b.drawn && Math.hypot(t.x - b.x, t.y - b.y) < 40 && performance.now() - t.at < 1000);
 };
 app.addEventListener("click", e => {
   if ((e.detail >= 2 && performance.now() - drawnAt < 500) || (e.isTrusted && secondTap())) { e.preventDefault(); e.stopPropagation(); }
@@ -63,7 +65,7 @@ function screenTitle() {
 }
 
 function render() {
-  drawnAt = performance.now();
+  drawnAt = performance.now(); screensDrawn++;
   dropStaleCaseConfirm();
   draft = null; // a new screen: what was typed has been saved or left
   if (mode !== "pick") gonePageNote = ""; // said on the first screen; gone once the person moves on
