@@ -210,6 +210,8 @@ const CHECKS_HOW = [
   { title: "The filled form", forms: ["respond", "appearance", "continuance", "feewaiver"],
     says: "Answers too long for their box (printed smaller, cut off, or continued on a page added at the end) and characters the form's font can't print. This tool checks the PDF it made." },
 ];
+// With nothing left to review, what the checks can't see, so "Nothing to review" doesn't read as the form being right (BT125).
+const CHECKS_CANT = "The checks found nothing to fix. They can't tell whether your answers are true, whether this is the right form for your case, or whether you're filing in time. \"How this tool checks your answers\" below lists what they look for.";
 const checksHowFor = key => CHECKS_HOW.filter(c => c.forms.includes(key)).map(c => ({ title: typeof c.title === "function" ? c.title(key) : c.title, says: typeof c.says === "function" ? c.says(key) : c.says, src: c.src ? c.src(key) : [] }));
 function printingAnyway(s, a) {
   const typed = (PROTECTS[s.id] || []).filter(k => !empty(a[k]));

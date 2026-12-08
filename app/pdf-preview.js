@@ -376,6 +376,7 @@ function pdfSectionHtml(sit) {
       ${each.map(d => `<button class="ghost" data-dl="${esc(d.key)}">Download the ${esc(d.name)} only${d.number ? ` (${esc(d.number)})` : ""}</button>`).join("")}
     </div>
     ${each.length ? `<p class="draftnote">To print, use "Download all forms." To e-file, download each form separately: Indiana's E-Filing User Guide says appearance documents go under the Appearance filing code, other documents under a separate filing code${sit.official.docs.includes("order") ? ', and a proposed order under the "Proposed Order" filing code' : ""}.</p>` : ""}
+    <p class="draftnote">${esc(NOT_ADVICE)} You file the forms yourself.</p>
     <p class="draftnote">On a shared or public computer? When you're done, delete what you downloaded from the computer (the forms, and the steps PDF or calendar file if you saved them) and choose "Clear my data" at the top of this page.</p>`;
 }
 // The pages themselves come after the next steps, so those aren't thousands of pixels below the download.

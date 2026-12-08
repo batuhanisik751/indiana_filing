@@ -601,3 +601,32 @@ describe("BT124. The steps PDF reads as paper: no \"More\", says what it is on e
     assert.match(notes, /delete what you downloaded from the computer \(the forms, and the steps PDF or calendar file if you saved them\)/);
   });
 });
+
+describe("BT125. \"Not legal advice\" is on the first screen and by the downloads, and \"Nothing to review\" says what the checks can't see", () => {
+  const LINE = "This tool explains what each question means. It does not give legal advice and does not file anything with the court.";
+  test("the first screen says it above the first choice", async () => {
+    await p.evaluate(() => { resetAnswers(); mode = "pick"; render(); });
+    const [text, lineBottom, firstTop] = await p.evaluate(() => { const h = document.querySelector(".hero .help"); return [h.textContent, h.getBoundingClientRect().bottom, document.querySelector(".pick").getBoundingClientRect().top]; });
+    assert.ok(text.includes(LINE), text);
+    assert.ok(lineBottom <= firstTop, "above the first choice");
+  });
+  test("with nothing to review, it says what the checks can't tell, and where the list of checks is", async () => {
+    await inject(p, "appearance");
+    await p.waitForFunction(() => pdfState.result && pdfState.key === pdfKey() && !pdfState.busy, null, { timeout: 120000 });
+    await p.waitForFunction(() => /Nothing to review/.test(document.querySelector(".status strong").textContent));
+    const status = await p.textContent(".status");
+    assert.match(status, /The checks found nothing to fix\. They can't tell whether your answers are true, whether this is the right form for your case, or whether you're filing in time\. "How this tool checks your answers" below lists what they look for\. Read it over once more before you file it yourself\./);
+    assert.ok(await p.evaluate(() => { const s = document.querySelector(".status"), d = document.querySelector('details[data-more="howchecks"]'); return !!d && !!(s.compareDocumentPosition(d) & Node.DOCUMENT_POSITION_FOLLOWING); }), "the list is below");
+  });
+  test("by the downloads, and in the steps PDF", async () => {
+    await inject(p, "appearance");
+    await ready(p);
+    const notes = await p.$$eval(".draftnote", els => els.map(e => e.textContent).join(" "));
+    assert.ok(notes.includes(`${LINE} You file the forms yourself.`), notes);
+    assert.equal(await p.evaluate(() => NOT_ADVICE), LINE);
+  });
+  test("edge: with items to review, the status doesn't say the checks found nothing", async () => {
+    await inject(p, "appearance", { county: "" });
+    assert.doesNotMatch(await p.textContent(".status"), /found nothing to fix/);
+  });
+});

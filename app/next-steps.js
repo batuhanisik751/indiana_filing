@@ -499,7 +499,7 @@ async function stepsPdf(key, a) {
   };
   const sit = SITUATIONS[key];
   write(`What to do next: ${sit.title}`, bold, 16, 4);
-  write(`From the Indiana Court Form Helper, ${formDate(todayDay())}. This is not a court form: don't file it. This tool explains what each question means. It does not give legal advice and does not file anything with the court.`, font, 10, 14);
+  write(`From the Indiana Court Form Helper, ${formDate(todayDay())}. This is not a court form: don't file it. ${NOT_ADVICE}`, font, 10, 14);
   datesOnly = true;
   let steps;
   try { steps = nextSteps(key, a); } finally { datesOnly = false; }

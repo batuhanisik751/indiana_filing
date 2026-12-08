@@ -1,6 +1,9 @@
 // Small tools: escaping text, numbers, money, dates and case numbers.
 /* ---------- small helpers ---------- */
 Object.hasOwn ||= (o, k) => Object.prototype.hasOwnProperty.call(o, k); // Safari before 15.4
+// What this tool is and isn't, as the footer says it: also on the first screen, by the downloads and in the steps PDF,
+// since the footer is below the first screen everywhere (BT125).
+const NOT_ADVICE = "This tool explains what each question means. It does not give legal advice and does not file anything with the court.";
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const empty = v => v === undefined || v === null || String(v).trim() === "";
 const digits = s => String(s ?? "").replace(/\D/g, "");

@@ -39,7 +39,7 @@ function renderPick(quiet = false) {
     <div class="hero">
       <div class="hero-text">
         <h1 tabindex="-1">What is your case about?</h1>
-        <p class="help">Pick the one that fits. We'll ask about your papers, show which official forms fit, then fill them in one question at a time.</p>
+        <p class="help">Pick the one that fits. We'll ask about your papers, show which official forms fit, then fill them in one question at a time. ${esc(NOT_ADVICE)}</p>
         <p class="takes">Each form is ${takesRange()[0]} to ${takesRange()[1]} questions. Have any court papers you got with you: the court, the case number and the other side's name are on them.</p>
         <p class="takes">Not listed here, or not sure which fits? <button class="link" id="moreJump" aria-controls="moreChoices">See other choices</button></p>
       </div>
