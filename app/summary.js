@@ -68,7 +68,8 @@ function editTarget(id) {
 const rowSel = (id, nth) => `dl.vals [data-row="${CSS.escape(`${id}:${nth}`)}"]`;
 function inlineBoxHtml(step, label) {
   const ie = inlineEdit, v = ie.value, limit = dateLimit(step, visibleAnswers());
-  const attrs = `id="inEdit" aria-label="${esc(label)}" aria-describedby="${ie.err ? "ieErr " : ""}ieNeed"${ie.err ? ' aria-invalid="true"' : ""}`;
+  // translate="no": a page translator could rewrite the answer inside the box, and Save would keep it (BT148).
+  const attrs = `id="inEdit" translate="no" aria-label="${esc(label)}" aria-describedby="${ie.err ? "ieErr " : ""}ieNeed"${ie.err ? ' aria-invalid="true"' : ""}`;
   const box = step.type === "textarea" ? `<textarea ${attrs} class="${step.short ? "short" : ""}" autocomplete="off">${esc(v)}</textarea>`
     : step.type === "money" ? `<div class="money"><span aria-hidden="true">$</span><input ${attrs} type="text" inputmode="decimal" value="${esc(v)}" autocomplete="off"></div>`
     : step.type === "number" ? `<input ${attrs} type="text" inputmode="decimal" value="${esc(v)}" autocomplete="off">`

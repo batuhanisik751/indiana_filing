@@ -2,7 +2,7 @@
 // fixed most important first.
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags } from "../lib.mjs";
+import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags, jump } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
@@ -362,5 +362,43 @@ describe("BT133. The steps PDF, made to keep, gives court dates without \"tomorr
     assert.match(text, new RegExp(`Your next court date: ${date.replace(/\//g, "\\/")} ?\\.`));
     assert.doesNotMatch(text, /days from today/);
     assert.match(await onPage(p), /9 days from today/);
+  });
+});
+
+describe("BT148. A page translator can't rewrite an answer inside its box", () => {
+  // Long answers are written into the page as text inside the box. A translator rewriting page text could change the
+  // answer itself, and Save would keep it. Here a stand-in translator rewrites every text the page lets it.
+  const translate = q => q.evaluate(() => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (n.parentElement.translate && n.textContent.trim()) n.textContent = `[es] ${n.textContent}`;
+  });
+  const ADDRESS = "2 Oak St\nFort Wayne, IN 46802";
+  test("the question's box: translated page, Save without changes keeps the address as typed", async () => {
+    await inject(p, "appearance", { address: ADDRESS });
+    await editAnswer(p, "address");
+    await translate(p);
+    assert.match(await p.textContent("#q"), /^\[es\] /, "the stand-in translator ran");
+    await p.click("#next");
+    assert.equal(await p.evaluate(() => answers.address), ADDRESS);
+  });
+  test("the box on the summary: the same", async () => {
+    await inject(p, "appearance", { address: ADDRESS });
+    await editHere(p, "address");
+    await translate(p);
+    await p.click("#ieSave");
+    assert.equal(await p.evaluate(() => answers.address), ADDRESS);
+  });
+  test("every kind of answer box says not to translate it", async () => {
+    await inject(p, "feewaiver", { incomeKinds: "wages", expenseKinds: "housing", payType: "hourly", hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "160", housing: "700" });
+    for (const id of ["name", "address", "email", "monthlyHours", "housing", "signDate"]) {
+      await jump(p, id);
+      assert.equal(await p.$eval("#ans", b => b.translate), false, id);
+    }
+    await p.evaluate(() => { mode = "summary"; render(); });
+    for (const id of ["address", "housing"]) {
+      await editHere(p, id);
+      assert.equal(await p.$eval("#inEdit", b => b.translate), false, `${id} on the summary`);
+      await p.click("#ieCancel");
+    }
   });
 });
