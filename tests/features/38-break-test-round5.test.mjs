@@ -106,3 +106,17 @@ describe("BT117. \"Not yet\" says up front that item 6 still prints \"I spoke to
     assert.equal(await li.locator('a[href]').getAttribute("href"), await p.evaluate(() => LINKS.getHelp));
   });
 });
+
+describe("BT118. The fee waiver step says what the motion swears, not \"or pay only part\"", () => {
+  // Item 2 of the Verified Motion: "I cannot pay any of the filing fees or other costs of this action". The step said
+  // the motion asks "to let you file without paying up front, or to pay only part of it", which fits someone who can
+  // pay part. Paying part is one of the two things the judge's Order can say.
+  test("the short line quotes item 2 and says the Order may still ask for part", async () => {
+    await inject(p, "feewaiver");
+    const s = await p.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "File these with the forms that start your case"));
+    assert.doesNotMatch(s.short, /pay only part/);
+    assert.match(s.short, /On the motion you swear "I cannot pay any of the filing fees or other costs"; the fee waiver forms say that if the judge grants it, the Order may still have you pay part of the fee\.$/);
+    // The Order's two choices are in the full text, as before.
+    assert.match(s.body, /either let you file without paying fees and costs up front, or have you pay part of the filing fee to the clerk within 20 days/);
+  });
+});
