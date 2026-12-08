@@ -116,10 +116,15 @@ const MARION_SMALL_CLAIMS = [
 ];
 // Marion County's township small claims courts: the one named on the court question (typed under "Something else", like
 // "Wayne Township"), or all nine (first-time user review: naming yours still listed nine).
+const namedTownships = a => MARION_SMALL_CLAIMS.filter(([n]) => new RegExp(`\\b${n.replace(/ Township$/, "")}\\b`, "i").test(a.courtTypeOther || ""));
+// Administrative Rule 8's court identifiers for Marion County's small claims courts, 49K01 to 49K09, in its own words (BT141).
+const MARION_K = { "01": "Center Division", "02": "Decatur Division", "03": "Lawrence Division", "04": "Perry Division", "05": "Pike Division",
+  "06": "Warren Division", "07": "Washington Division", "08": "Wayne Division", "09": "Franklin Township" };
 const marionTownships = (a, lead) => {
-  const named = MARION_SMALL_CLAIMS.filter(([n]) => new RegExp(`\\b${n.replace(/ Township$/, "")}\\b`, "i").test(a.courtTypeOther || ""));
+  const named = namedTownships(a);
   const list = named.length === 1 ? named : MARION_SMALL_CLAIMS;
-  return named.length === 1 ? `${lead} The one you named: ${list.map(([n, ad, ph]) => `${n}, ${ad} (${ph})`).join("")}.`
+  // The period after the lead was missing: "...courts The one you named" (BT141).
+  return named.length === 1 ? `${lead}. The one you named: ${list.map(([n, ad, ph]) => `${n}, ${ad} (${ph})`).join("")}.`
     : `${lead}: ${list.map(([n, ad, ph]) => `${n}, ${ad} (${ph})`).join("; ")}.`;
 };
 const SCM_NOT_MARION = "The Small Claims Manual says it does not address the specific jurisdiction or procedures of Marion County Small Claims Court, but Small Claims Rule 1(A) says these rules apply there too.";
@@ -222,8 +227,9 @@ function nextSteps(key, a) {
   if (key === "feewaiver") out.push({
     title: "Get the forms that start your case",
     short: "Besides the fee waiver, you need the forms that start your case, which this tool doesn't fill. For small claims, the Small Claims Manual says the case starts with a Notice of Claim form, free from the clerk's office.",
-    body: `This tool fills only the fee waiver forms, which you file with the forms that start your case. ${START_FORMS.smallClaims} ${START_FORMS.other}`,
-    links: [SOURCES.smallClaims, SOURCES.ilhForms] });
+    // In Marion County, with the caveat used elsewhere: the Manual doesn't address its small claims court (BT141).
+    body: `This tool fills only the fee waiver forms, which you file with the forms that start your case. ${START_FORMS.smallClaims}${a.county === "Marion" ? ` ${SCM_NOT_MARION}` : ""} ${START_FORMS.other}`,
+    links: [SOURCES.smallClaims, ...(a.county === "Marion" ? [SOURCES.sc1] : []), SOURCES.ilhForms] });
 
   if (key === "feewaiver") out.push({
     title: "File these with the forms that start your case",

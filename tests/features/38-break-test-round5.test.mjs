@@ -951,3 +951,51 @@ describe("BT154. Sorting answers don't outlive the form they led to", () => {
     await ctx.close();
   });
 });
+
+describe("BT141. Small text bugs and lost sources", () => {
+  const marion = (form, over) => inject(p, form, { county: "Marion", courtType: "other", fileMethod: "paper", ...over });
+  const bodies = () => p.evaluate(() => nextSteps(sitKey, visibleAnswers()).map(x => x.body).join(" "));
+  test("the township court you named follows a full stop", async () => {
+    await marion("appearance", { courtTypeOther: "Wayne Township Small Claims", caseNumber: "49K08-2611-SC-001234" });
+    assert.match(await bodies(), /nine township small claims courts\. The one you named: Wayne Township, /);
+  });
+  test("a Marion K case number that names another township than the one you named is flagged, with Administrative Rule 8's words", async () => {
+    await marion("appearance", { courtTypeOther: "Wayne Township Small Claims", caseNumber: "49K09-2611-SC-001234" });
+    const f = await p.evaluate(() => runChecks().filter(x => x.fix === "caseNumber").map(x => x.why));
+    assert.ok(f.includes("Administrative Rule 8 says 49K09 in your case number means Marion County Small Claims Court, Franklin Township, but you named Wayne Township. One of them may be wrong. Compare them with your papers."), f.join(" / "));
+  });
+  test("edge: no flag when they match, when no township is named, or outside Marion County", async () => {
+    const none = async over => { await marion("appearance", over); return p.evaluate(() => runChecks().filter(x => /Marion County Small Claims Court/.test(x.why)).length); };
+    assert.equal(await none({ courtTypeOther: "Wayne Township Small Claims", caseNumber: "49K08-2611-SC-001234" }), 0);
+    assert.equal(await none({ courtTypeOther: "Franklin Township", caseNumber: "49K09-2611-SC-001234" }), 0);
+    assert.equal(await none({ courtTypeOther: "Small Claims", caseNumber: "49K09-2611-SC-001234" }), 0);
+    assert.equal(await none({ county: "Allen", courtTypeOther: "Wayne Township", caseNumber: "02K09-2611-SC-001234" }), 0);
+  });
+  test("edge: Administrative Rule 8's nine Marion numbers name the nine township courts in the directory, once each", async () => {
+    const [k, towns] = await p.evaluate(() => [Object.values(MARION_K).map(x => x.split(" ")[0]).sort(), MARION_SMALL_CLAIMS.map(([n]) => n.split(" ")[0]).sort()]);
+    assert.deepEqual(k, towns);
+  });
+  test("the case type question says Administrative Rule 8 lists SC under Small Claims Case Types, not among the civil ones", async () => {
+    await reset(p); await pick(p, "feewaiver"); await walk(p, "fwCaseType");
+    const more = await p.textContent("#qmore");
+    assert.match(more, /SC \(Small Claim\), under Small Claims Case Types, and among its Civil Case Types, CC/);
+    assert.doesNotMatch(more, /Among the civil case types/);
+    assert.doesNotMatch(await p.evaluate(() => CHECKS_HOW.map(c => c.says).join(" ")), /a civil one Administrative Rule 8 lists/);
+  });
+  test("the fee waiver's starting forms in Marion County: the Small Claims Manual's caveat, and Small Claims Rule 1 linked", async () => {
+    const step = () => p.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Get the forms that start your case"));
+    await inject(p, "feewaiver", { county: "Marion" });
+    let s = await step();
+    assert.match(s.body, /The Small Claims Manual says it does not address the specific jurisdiction or procedures of Marion County Small Claims Court, but Small Claims Rule 1\(A\) says these rules apply there too\./);
+    assert.ok(s.links.some(l => l.text === "Small Claims Rule 1"));
+    await inject(p, "feewaiver", { county: "Allen" });
+    s = await step();
+    assert.doesNotMatch(s.body, /Marion/);
+  });
+  test("the e-filing question links Indiana Legal Help's page on it again, and can't-go links the continuance instructions", async () => {
+    await reset(p); await pick(p, "appearance"); await walk(p, "fileMethod");
+    assert.equal(await p.getAttribute("#qhelp a", "href"), await p.evaluate(() => LINKS.efile));
+    await p.evaluate(() => { triage = { kind: "smallclaims", canGo: "no" }; mode = "triage"; render(); });
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll("#app details.more a")].some(a => a.href === LINKS.continuanceInstructions)));
+  });
+});

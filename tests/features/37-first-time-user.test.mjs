@@ -207,7 +207,7 @@ describe("Sending a copy: two sources that describe mail differently, said plain
 describe("Which court, which county, which case type", () => {
   test("the case type question lists the civil types in Administrative Rule 8's own words, and links the rule", async () => {
     await reset(p); await pick(p, "feewaiver"); await walk(p, "fwCaseType");
-    assert.match(await p.textContent("#qmore"), /Among the civil case types Administrative Rule 8\(B\)\(3\) lists: SC \(Small Claim\), CC \(Civil Collection\), CT \(Civil Tort\), PL \(Civil Plenary: all civil cases except those otherwise specifically designated\), MI \(Miscellaneous, like a change of name\) and EV \(Petition for Eviction\)\./);
+    assert.match(await p.textContent("#qmore"), /Among the case types Administrative Rule 8\(B\)\(3\) lists: SC \(Small Claim\), under Small Claims Case Types, and among its Civil Case Types, CC \(Civil Collection\), CT \(Civil Tort\), PL \(Civil Plenary: all civil cases except those otherwise specifically designated\), MI \(Miscellaneous, like a change of name\) and EV \(Petition for Eviction\)\./);
     assert.equal(await p.getAttribute("#qhelp a[href*='admin/rule8']", "href"), "https://rules.incourts.gov/Content/admin/rule8/current.htm");
   });
   test("the court question says the cause number is the case number, and the county question gives the Small Claims Manual's list", async () => {
@@ -218,7 +218,7 @@ describe("Which court, which county, which case type", () => {
   });
   test("Marion County: the township court you named is the one listed, not all nine", async () => {
     const towns = async courtTypeOther => {
-      await inject(p, "appearance", { county: "Marion", courtType: "other", courtTypeOther, fileMethod: "paper", caseNumber: "49K09-2611-SC-001234" });
+      await inject(p, "appearance", { county: "Marion", courtType: "other", courtTypeOther, fileMethod: "paper", caseNumber: "49K08-2611-SC-001234" }); // Wayne's number in Administrative Rule 8 (BT141)
       return p.evaluate(() => nextSteps(sitKey, visibleAnswers()).map(x => x.body).join(" "));
     };
     const named = await towns("Wayne Township Small Claims");

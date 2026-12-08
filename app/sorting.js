@@ -75,7 +75,8 @@ function triageResult(t) {
       : SMALL_CLAIMS_FACTS,
     sources: [SOURCES.smallClaims, { href: "https://rules.incourts.gov/Content/small-claims/rule4/current.htm", text: "Small Claims Rule 4" }, SOURCES.answerTopic, SOURCES.respond, SOURCES.directory,
       ...(t.canGo === "unsure" ? [SOURCES.mycase, { href: "https://www.in.gov/courts/selfservice/unrepresented/help", text: "Indiana courts: How court staff can help" }] : []),
-      ...(t.canGo === "no" ? [SOURCES.newDate] : [])],
+      // The lead says the Verified Motion for Continuance asks for a new date: its instructions are linked too (BT141).
+      ...(t.canGo === "no" ? [SOURCES.newDate, SOURCES.contInstructions] : [])],
     choices: t.canGo === "no"
       ? [["continuance", "Ask the court to move my court date", "Fills the official Appearance and Verified Motion for Continuance."],
          ["appearance", "Fill out the Appearance only", "Gives the court your contact information."]]

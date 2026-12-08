@@ -179,7 +179,9 @@ const signSteps = (sec, help) => [
     q: "How will you file your forms?",
     // What e-filing is, before it's chosen (first-time user review: it was explained only after).
     help: "E-filing means filing your forms online instead of at the courthouse. Indiana's E-Filing User Guide says e-filed documents can be signed with \"/s/\" followed by your name. If you file on paper, the signature lines are left blank so you can sign by hand.",
-    options: [["paper", "On paper at the courthouse. I'll sign by hand."], ["efile", "Online through e-filing. Sign with \"/s/\" and my name."]] },
+    options: [["paper", "On paper at the courthouse. I'll sign by hand."], ["efile", "Online through e-filing. Sign with \"/s/\" and my name."]],
+    // Its source, which b02a91d linked and da594d9 dropped with the sentence naming it (BT141).
+    link: { href: LINKS.efile, text: "Indiana Legal Help: How to Electronically File Forms with the Court" } },
   { id: "signDate", sec, type: "date", label: "Date you'll sign",
     q: "What date will you sign the form?",
     help },
@@ -206,7 +208,8 @@ const fwCaseSteps = sec => [
     q: "What is the two-letter case type?",
     // What the letters are, from the rule's own list (first-time user review: nothing said what they were).
     help: "The official instructions say to insert the case type defined in Administrative Rule 8(B)(3), or leave it blank. Leave this blank if you don't know it.",
-    more: "Among the civil case types Administrative Rule 8(B)(3) lists: SC (Small Claim), CC (Civil Collection), CT (Civil Tort), PL (Civil Plenary: all civil cases except those otherwise specifically designated), MI (Miscellaneous, like a change of name) and EV (Petition for Eviction).",
+    // Rule 8 lists SC under its own heading, Small Claims Case Types, not among the civil ones (BT141).
+    more: "Among the case types Administrative Rule 8(B)(3) lists: SC (Small Claim), under Small Claims Case Types, and among its Civil Case Types, CC (Civil Collection), CT (Civil Tort), PL (Civil Plenary: all civil cases except those otherwise specifically designated), MI (Miscellaneous, like a change of name) and EV (Petition for Eviction).",
     link: { href: "https://rules.incourts.gov/Content/admin/rule8/current.htm", text: "Administrative Rule 8" } },
 ];
 

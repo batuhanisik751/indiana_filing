@@ -176,7 +176,7 @@ const CHECKS_HOW = [
     says: "If the case type is PO or JQ, that Access to Court Records Rule 5 keeps a victim's or witness's mailing address, email address and phone number out of the public record, and how the rule says to file them. Next steps also say that Trial Rule 86 has these cases e-filed through the Protection Order Registry's own service.",
     src: () => [RULES.acr5po, { href: "https://rules.incourts.gov/Content/trial/rule86/current.htm", text: "Read Trial Rule 86" }] },
   { title: "Case number", forms: CASE_FORMS_HOW,
-    says: "That it has the shape of an Indiana case number, that its county number and court letter match your county and court, and that its case type is a civil one Administrative Rule 8 lists. If you said your main paper is a Notice of Claim, also that the case type is small claims (SC) or eviction (EV): the Small Claims Manual says a Notice of Claim starts a small claims case.", src: () => [RULE8] },
+    says: "That it has the shape of an Indiana case number, that its county number and court letter match your county and court, and that its case type is one Administrative Rule 8 lists, not a criminal, infraction or ordinance one. In Marion County, that a township small claims court's number (49K01 to 49K09) matches the township you named. If you said your main paper is a Notice of Claim, also that the case type is small claims (SC) or eviction (EV): the Small Claims Manual says a Notice of Claim starts a small claims case.", src: () => [RULE8] },
   { title: "Case type", forms: ["feewaiver"], says: "That the two-letter case type is one Administrative Rule 8 lists.", src: () => [RULE8] },
   { title: "Kind of case", forms: ["respond"],
     says: "Whether your case type is small claims, eviction or a family case, where Indiana Legal Help says Answers are not usually filed.", src: () => [CHECK_SRC.answerTopic] },
@@ -300,6 +300,11 @@ function runChecks() {
         flags.push({ level: "check", title: "Case number", fix: "caseNumber", link: RULE8, why: `The second part of your case number, ${ym}, is the year and month the case was filed, but 20${ym.slice(0, 2)} hasn't come yet. Compare it with your papers.` });
       // Administrative Rule 8: the letter after the county number is the court. Others, like K or H, aren't one of these two choices.
       const courtLetter = m ? a.caseNumber.trim().toUpperCase()[2] : "", letterSays = { C: "Circuit", D: "Superior" }[courtLetter];
+      // A Marion County township small claims court: Administrative Rule 8 gives each its own number, 49K01 to 49K09 (BT141).
+      const kCourt = m && m[1] === "49" && courtLetter === "K" ? MARION_K[a.caseNumber.trim().slice(3, 5)] : null, named = namedTownships(a);
+      if (kCourt && named.length === 1 && !kCourt.startsWith(named[0][0].replace(/ Township$/, "")))
+        flags.push({ level: "check", title: "Case number", fix: "caseNumber", link: RULE8,
+          why: `Administrative Rule 8 says ${a.caseNumber.trim().slice(0, 5).toUpperCase()} in your case number means Marion County Small Claims Court, ${kCourt}, but you named ${named[0][0]}. One of them may be wrong. Compare them with your papers.` });
       if (letterSays && ["SUPERIOR", "CIRCUIT"].includes(a.courtType) && letterSays.toUpperCase() !== a.courtType)
         flags.push({ level: "check", title: "Case number", fix: "caseNumber", link: RULE8,
           why: `Administrative Rule 8 says the "${courtLetter}" in your case number means ${letterSays} Court, but you chose ${a.courtType === "CIRCUIT" ? "Circuit" : "Superior"} Court. One of them may be wrong. Compare them with your papers.` });
