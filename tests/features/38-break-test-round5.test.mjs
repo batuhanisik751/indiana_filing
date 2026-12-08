@@ -333,3 +333,34 @@ describe("BT132. A private number the summary flags isn't copied into \"Send a c
     assert.equal(await sendCopy(p), `${RULE} Acme Credit LLC, 1200 W 86th St, Suite 4000, Indianapolis, IN 46260.`);
   });
 });
+
+describe("BT133. The steps PDF, made to keep, gives court dates without \"tomorrow\" or \"days from today\"", () => {
+  const ahead = (q, n) => q.evaluate(n => { const d = new Date(`${todayDay()}T12:00:00`); d.setDate(d.getDate() + n); return dayString(d); }, n);
+  const stepsPdfText = q => q.evaluate(async () => {
+    const bytes = await stepsPdf(sitKey, visibleAnswers());
+    await loadPreviewTools();
+    const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    let all = "";
+    for (let i = 1; i <= doc.numPages; i++) all += (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(" ") + " ";
+    return all.replace(/\s+/g, " ");
+  });
+  const onPage = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).map(s => `${s.short || ""} ${s.body}`).join(" "));
+  test("continuance, hearing tomorrow: the PDF gives the date alone; the steps on the page still say tomorrow", async () => {
+    const day = await ahead(p, 1);
+    await inject(p, "continuance", { hearingDate: day });
+    const date = await p.evaluate(d => formDate(d), day);
+    const text = await stepsPdfText(p);
+    assert.match(text, new RegExp(`Your hearing is still set for ${date.replace(/\//g, "\\/")} ?\\.`));
+    assert.doesNotMatch(text, /tomorrow|days from today|, today/);
+    assert.match(await onPage(p), new RegExp(`Your hearing is still set for ${date.replace(/\//g, "\\/")}, tomorrow\\.`));
+  });
+  test("a debt case with a court date 9 days away: the PDF gives the date alone", async () => {
+    const day = await ahead(p, 9);
+    await inject(p, "respond", { courtDate: day });
+    const date = await p.evaluate(d => formDate(d), day);
+    const text = await stepsPdfText(p);
+    assert.match(text, new RegExp(`Your next court date: ${date.replace(/\//g, "\\/")} ?\\.`));
+    assert.doesNotMatch(text, /days from today/);
+    assert.match(await onPage(p), /9 days from today/);
+  });
+});

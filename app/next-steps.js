@@ -404,8 +404,10 @@ function comingDay(v) {
 }
 const dayString = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const daysFromToday = v => Math.round((new Date(`${v}T12:00:00`) - new Date(`${todayDay()}T12:00:00`)) / 864e5);
-// How soon a coming court date is, said right after the date: ", 10 days from today".
-const howSoon = v => { if (!comingDay(v)) return ""; const n = daysFromToday(v); return n === 0 ? ", today" : n === 1 ? ", tomorrow" : `, ${n} days from today`; };
+// How soon a coming court date is, said right after the date: ", 10 days from today". Not in the steps PDF, which is
+// kept and read later, when "tomorrow" would be wrong: it gives the date alone (BT133).
+let datesOnly = false;
+const howSoon = v => { if (datesOnly || !comingDay(v)) return ""; const n = daysFromToday(v); return n === 0 ? ", today" : n === 1 ? ", tomorrow" : `, ${n} days from today`; };
 // The court date as a calendar file, made on this device: nothing is sent anywhere. It says only "Court date", since
 // a phone's calendar can be shared or synced, so no case details go in it. The time isn't asked, so it's an all-day
 // event, with reminders at noon a week before and the day before.
@@ -493,7 +495,10 @@ async function stepsPdf(key, a) {
   const sit = SITUATIONS[key];
   write(`What to do next: ${sit.title}`, bold, 16, 4);
   write(`From the Indiana Court Form Helper, ${formDate(todayDay())}. This is not a court form: don't file it.`, font, 10, 14);
-  nextSteps(key, a).forEach((s, i) => {
+  datesOnly = true;
+  let steps;
+  try { steps = nextSteps(key, a); } finally { datesOnly = false; }
+  steps.forEach((s, i) => {
     write(`${i + 1}. ${s.title}`, bold, 12, 2);
     write(s.short || s.body, font, 10, 4);
     if (s.short) write(s.body, font, 10, 4);
