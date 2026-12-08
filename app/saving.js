@@ -361,8 +361,9 @@ function heardClear(signal) {
     tellGone(`Your answers for "${title}" were deleted in another tab.`);
     return;
   }
-  // The person deleted their answers in another tab: delete them here too.
-  const had = hasAnswers();
+  // The person deleted their answers in another tab: delete them here too. Sorting answers count, so a tab on a
+  // what-fits screen says so too (BT154).
+  const had = hasAnswers() || triageAnswered(triageBeforeEdit || triage) || (mode === "triage" && triageTouched);
   if (!had && mode === "pick") { resetAnswers(); renderPick(true); updatePrivacyNote(); return; } // nothing changes here
   resetAnswers(); mode = "pick"; render();
   if (had) tellGone("Your answers were deleted in another tab.");

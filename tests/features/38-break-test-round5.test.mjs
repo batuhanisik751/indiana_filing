@@ -3,7 +3,7 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fresh, close, reset, pick, walk, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags, jump } from "../lib.mjs";
+import { fresh, close, reset, pick, walk, site, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags, jump } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
@@ -909,5 +909,45 @@ describe("BT122. The fee waiver's sworn statements 1 and 2 are quoted where the 
   test("edge: only the fee waiver: the continuance's signing help doesn't quote them", async () => {
     await reset(p); await pick(p, "continuance"); await walk(p, "signDate");
     assert.doesNotMatch(await p.textContent("#qhelp"), /case with merit|statements 1 and 2/);
+  });
+});
+
+describe("BT154. Sorting answers don't outlive the form they led to", () => {
+  const choose = async (q, v) => { await q.locator(`input[name=ans][value="${v}"]`).check({ force: true }); await q.click("#next"); };
+  test("a debt Complaint's Appearance and Answer, then the starting-a-case card: the fee waiver's saved copy doesn't say the person was sued", async () => {
+    const q = await fresh();
+    await q.click("#savePref");
+    await q.click('.pick[data-kind="debt"]'); await choose(q, "complaint"); await q.click('[data-start="respond"]');
+    assert.equal(await walk(q, "plaintiff"), "plaintiff");
+    await q.click("#changeForm"); await q.click("#startCase");
+    assert.equal(await q.evaluate(() => sitKey), "feewaiver");
+    assert.equal(await walk(q, "fwCourtType"), "fwCourtType");
+    const saved = await q.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVED);
+    assert.equal(saved.sitKey, "feewaiver");
+    assert.deepEqual(saved.triage || {}, {}, JSON.stringify(saved.triage));
+    await q.context().close();
+  });
+  test("edge: from the sorting questions, the form they led to keeps them", async () => {
+    await reset(p);
+    await p.click('.pick[data-kind="debt"]'); await choose(p, "complaint"); await p.click('[data-start="respond"]');
+    assert.deepEqual(await p.evaluate(() => [fromTriage, triage.kind, triage.paper]), [true, "debt", "complaint"]);
+  });
+  test("choosing your own form again from the first screen, or the new card, opens it where you were", async () => {
+    await reset(p); await pick(p, "respond"); assert.equal(await walk(p, "plaintiff"), "plaintiff");
+    await p.click("#changeForm"); await pick(p, "respond");
+    assert.equal(await step(p), "plaintiff");
+    await reset(p); await p.click("#cantGo"); assert.equal(await walk(p, "role"), "role");
+    await p.click("#changeForm"); await p.click("#cantGo");
+    assert.equal(await step(p), "role");
+  });
+  test("a tab on a what-fits screen is told when Clear my data runs in another tab", async () => {
+    const ctx = await site();
+    const a = await ctx.open(), b = await ctx.open();
+    await a.click('.pick[data-kind="debt"]'); await choose(a, "complaint");
+    assert.ok(await a.isVisible('[data-start="respond"]'));
+    await b.click("#clearData");
+    await a.waitForFunction(() => mode === "pick", null, { timeout: 10000 });
+    assert.equal(await a.evaluate(() => gonePageNote), "Your answers were deleted in another tab.");
+    await ctx.close();
   });
 });

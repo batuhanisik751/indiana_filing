@@ -148,7 +148,8 @@ function startSituation(key, from = "pick") {
   if (sitKey === key && (hasAnswers() || triageFromSummary)) {
     if (from === "triage" || (!fromTriage && !triageBeforeEdit)) cameFrom();
     else if (triageBeforeEdit) { triage = triageBeforeEdit; fromNotSure = notSureBeforeEdit; triageHist = []; }
-    cur = 0; returnToSummary = false;
+    // Where the person was stays, as with Go back; it opened at question 1 with the answers kept (BT154).
+    cur = Math.min(cur, Math.max(visible().length - 1, 0)); returnToSummary = false;
     mode = triageFromSummary ? "summary" : "step"; finishTriageChange(); return render();
   }
   const saved = hasAnswers() ? null : readSaved();
@@ -187,6 +188,9 @@ function startSituation(key, from = "pick") {
     if (!copy || copy.triageOnly || copy.sitKey === prev) clearSaved();
   }
   cameFrom(); finishTriageChange(); savedHere = true; otherTab = false; copyKept = {}; clearTimeout(otherTabTimer);
+  // A form started from the first screen or Which one fits wasn't led to by the sorting answers, so they go. Kept,
+  // they were saved with it, never shown: on a shared computer, that the person was sued over a debt (BT154).
+  if (from !== "triage") { triage = {}; triagePrev = {}; triageHist = []; triageTouched = false; }
   sitKey = key; steps = SITUATIONS[key].steps(); answers = keep; unsure = keepMarks; cur = 0; mode = "step"; returnToSummary = false; render();
 }
 // What two forms share when switching between them.
