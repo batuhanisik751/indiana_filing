@@ -166,3 +166,45 @@ describe("BT131. The small claims screen says the Appearance is a form, separate
     }
   });
 });
+
+describe("BT143. Changing per week or per month, or the pay period, in an edit asks the number again", () => {
+  // 160 hours a month, changed to Per week from the summary, went straight back: the sworn motion printed 693.33 hours
+  // and $8,666.67 of wages instead of $2,000, with nothing asked.
+  const HOURLY = { incomeKinds: "wages", expenseKinds: "none", payType: "hourly", hourlyRate: "12.50", hoursPeriod: "month", monthlyHours: "160" };
+  const pickAndSave = async (q, id, value) => {
+    await editAnswer(q, id);
+    await q.locator(`input[name=ans][value="${value}"]`).check({ force: true });
+    await q.click("#next");
+  };
+  test("per month to Per week: the hours are asked per week, with 160 filled in, and 40 typed there counts as 40 a week", async () => {
+    await inject(p, "feewaiver", HOURLY);
+    await pickAndSave(p, "hoursPeriod", "week");
+    assert.equal(await step(p), "monthlyHours");
+    assert.equal(await p.textContent("#q"), "About how many hours are worked per week?");
+    assert.equal(await p.inputValue("#ans"), "160");
+    await p.fill("#ans", "40");
+    await p.click("#next");
+    assert.equal(await step(p), "summary");
+    assert.equal(await row(p, "Hours per month (worked out from hours per week)"), "173.33 (40 a week)");
+    assert.equal(await row(p, "Wages per month (worked out for you)"), "$2,166.67");
+  });
+  test("a salary's pay period changed from per month to per year: the amount is asked per year, filled in", async () => {
+    await inject(p, "feewaiver", { incomeKinds: "wages", expenseKinds: "none", payType: "salary", payPeriod: "month", payAmount: "2000", hoursPeriod: "month", monthlyHours: "160" });
+    await pickAndSave(p, "payPeriod", "year");
+    assert.equal(await step(p), "payAmount");
+    assert.equal(await p.textContent("#q"), "How much is paid per year, before taxes?");
+    assert.equal(await p.inputValue("#ans"), "2000");
+    await p.fill("#ans", "24000");
+    await p.click("#next");
+    assert.equal(await step(p), "summary");
+    assert.equal(await row(p, "Wages per month (worked out for you)"), "$2,000.00");
+  });
+  test("edge: skipped hours (per month) changed to Per month, or the same period saved again, go straight back", async () => {
+    await inject(p, "feewaiver", { ...HOURLY, hoursPeriod: "" });
+    await pickAndSave(p, "hoursPeriod", "month");
+    assert.equal(await step(p), "summary");
+    await inject(p, "feewaiver", { ...HOURLY, hoursPeriod: "week", monthlyHours: "40" });
+    await pickAndSave(p, "hoursPeriod", "week");
+    assert.equal(await step(p), "summary");
+  });
+});

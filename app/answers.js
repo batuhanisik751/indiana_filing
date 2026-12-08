@@ -61,6 +61,15 @@ function answerProblem(step, v, editing = false) {
 // The needed questions an answer just brought up, when they moved the bar back: the next question says why. Only when
 // the bar's percentage went down: an answer that brings up a question and fills more moves it forward (BT62).
 const barPct = s => (s.total ? Math.round((s.filled / s.total) * 100) : 100);
+// The number a period answer counts. Changing the period in an edit changes what that number means (160 hours a month
+// would become 160 a week), so the number is asked again in the new words, with what was typed filled in (BT143).
+// Skipped hours count per month, so only a move to or from Per week changes them.
+const RECOUNT = { hoursPeriod: "monthlyHours", payPeriod: "payAmount" };
+function recountAfter(step, v) {
+  const id = RECOUNT[step.id], was = editOriginal && editOriginal.id === step.id ? editOriginal.value : undefined;
+  if (!id || empty(answers[id]) || !visible().some(s => s.id === id)) return "";
+  return (step.id === "hoursPeriod" ? (was === "week") !== (v === "week") : !empty(v) && v !== was) ? id : "";
+}
 const grewBy = before => { const now = completeness(); barGrew = now.total > before.total && barPct(now) < barPct(before) ? now.total - before.total : 0; };
 function save(step) {
   const neededBefore = completeness();
@@ -91,6 +100,8 @@ function save(step) {
     // that comes back is asked again too, with that answer selected, so it can't return unseen.
     followUps = followUps.filter(id => id !== step.id);
     vis.forEach(s => { if (!before.has(s.id)) followUps.push(s.id); });
+    const recount = recountAfter(step, v);
+    if (recount && !followUps.includes(recount)) followUps.push(recount);
     if (nextFollowUp()) return;
     editOriginal = null; returnToSummary = false; mode = "summary"; quietEnter(); return render();
   }
