@@ -470,7 +470,9 @@ async function stepsPdf(key, a) {
   const { PDFDocument, StandardFonts } = PDFLib;
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica), bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const safe = makeSafe(font, () => {});
+  // Characters the font can't print (another alphabet, emoji) come out as "?"; the PDF says so at the end (BT124).
+  const lost = new Set();
+  const safe = makeSafe(font, ch => lost.add(ch));
   const W = 612, H = 792, M = 54, width = W - 2 * M;
   let page = doc.addPage([W, H]), y = H - M;
   const write = (text, f, size, after = 4) => {
@@ -497,16 +499,27 @@ async function stepsPdf(key, a) {
   };
   const sit = SITUATIONS[key];
   write(`What to do next: ${sit.title}`, bold, 16, 4);
-  write(`From the Indiana Court Form Helper, ${formDate(todayDay())}. This is not a court form: don't file it.`, font, 10, 14);
+  write(`From the Indiana Court Form Helper, ${formDate(todayDay())}. This is not a court form: don't file it. This tool explains what each question means. It does not give legal advice and does not file anything with the court.`, font, 10, 14);
   datesOnly = true;
   let steps;
   try { steps = nextSteps(key, a); } finally { datesOnly = false; }
+  // Paper has no "More": the full text is printed under "Details and sources", and the short line says so (BT124).
+  const onPaper = t => t.replace(/\bMore has (what they do say|the rules for other courts)\./g, "Details and sources below have $1.");
   steps.forEach((s, i) => {
     write(`${i + 1}. ${s.title}`, bold, 12, 2);
-    write(s.short || s.body, font, 10, 4);
+    write(onPaper(s.short || s.body), font, 10, 4);
+    if (s.short || s.links.length) write("Details and sources:", bold, 9, 1);
     if (s.short) write(s.body, font, 10, 4);
     if (s.links.length) write(`Sources: ${s.links.map(l => `${l.text} (${l.href})`).join("; ")}`, font, 8, 4);
     y -= 8;
+  });
+  if (lost.size) write("Some characters in your answers, like other alphabets or emoji, can't be printed by this PDF's font, so they show as \"?\". The steps on the page show them as you typed them.", font, 9, 4);
+  // Every page says what this is, and which page it is.
+  const pages = doc.getPages(), foot = `What to do next: ${safe(sit.title)}. Not a court form: don't file it.`;
+  pages.forEach((pg, i) => {
+    pg.drawText(foot, { x: M, y: 30, size: 8, font });
+    const n = `Page ${i + 1} of ${pages.length}`;
+    pg.drawText(n, { x: W - M - font.widthOfTextAtSize(n, 8), y: 30, size: 8, font });
   });
   doc.setTitle(`What to do next: ${sit.title}`);
   doc.setCreator("Indiana Court Form Helper");

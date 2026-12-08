@@ -555,3 +555,49 @@ describe("BT121. The Attorney General question asks the form's own condition", (
     assert.ok(await p.evaluate(() => runChecks().some(f => f.fix === "agConfidential" && f.title === "Attorney General confidential address")));
   });
 });
+
+describe("BT124. The steps PDF reads as paper: no \"More\", says what it is on each page, and says when it can't print a character", () => {
+  const stepsPdfRead = q => q.evaluate(async () => {
+    const bytes = await stepsPdf(sitKey, visibleAnswers());
+    await loadPreviewTools();
+    const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) pages.push((await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(" ").replace(/\s+/g, " "));
+    return pages;
+  });
+  test("a collections (CC) case: \"More has\" points below, the details are labelled, and it says it gives no legal advice", async () => {
+    await inject(p, "appearance", { caseNumber: "02D01-2611-CC-001234" });
+    const text = (await stepsPdfRead(p)).join(" ");
+    assert.doesNotMatch(text, /More has/);
+    assert.match(text, /Details and sources below have what they do say\./);
+    assert.match(text, /Details and sources:/);
+    assert.match(text, /This tool explains what each question means\. It does not give legal advice and does not file anything with the court\./);
+  });
+  test("every page says what it is and which page it is", async () => {
+    await inject(p, "respond", {});
+    const pages = await stepsPdfRead(p);
+    pages.forEach((t, i) => {
+      assert.match(t, /What to do next: .+\. Not a court form: don't file it\./, `page ${i + 1}`);
+      assert.match(t, new RegExp(`Page ${i + 1} of ${pages.length}`), `page ${i + 1}`);
+    });
+  });
+  test("a name in another alphabet prints as \"?\", and the PDF says why", async () => {
+    await inject(p, "respond", { svc1Name: "王小明", svc1Method: "", svc1Date: "" });
+    const text = (await stepsPdfRead(p)).join(" ");
+    assert.match(text, /the Certificate of Service on your form lists \?\?\?/);
+    assert.match(text, /Some characters in your answers, like other alphabets or emoji, can't be printed by this PDF's font, so they show as "\?"\. The steps on the page show them as you typed them\./);
+  });
+  test("edge: answers the font can print get no such note", async () => {
+    await inject(p, "respond", { svc1Name: "José Núñez", svc1Method: "", svc1Date: "" });
+    const text = (await stepsPdfRead(p)).join(" ");
+    assert.match(text, /José Núñez/);
+    assert.doesNotMatch(text, /can't be printed by this PDF's font/);
+  });
+  test("the shared-computer note says to delete the steps PDF and calendar file too", async () => {
+    await inject(p, "respond", {});
+    await ready(p);
+    await p.waitForSelector(".draftnote");
+    const notes = await p.$$eval(".draftnote", els => els.map(e => e.textContent).join(" "));
+    assert.match(notes, /delete what you downloaded from the computer \(the forms, and the steps PDF or calendar file if you saved them\)/);
+  });
+});
