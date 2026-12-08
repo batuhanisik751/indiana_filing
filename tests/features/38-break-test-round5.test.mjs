@@ -3,7 +3,7 @@
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fresh, close, reset, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags, jump } from "../lib.mjs";
+import { fresh, close, reset, pick, walk, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags, jump } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
@@ -884,5 +884,30 @@ describe("BT139. First screen and what-fits: a court date you can't make has a c
     const [h1, lead, body] = await p.evaluate(() => [document.querySelector("h1"), document.querySelector(".lead p"), document.body].map(e => parseFloat(getComputedStyle(e).fontSize)));
     assert.equal(lead, body);
     assert.ok(h1 > 28, String(h1));
+  });
+});
+
+describe("BT122. The fee waiver's sworn statements 1 and 2 are quoted where the signing date is asked", () => {
+  const ONE = "I wish to file this action and I believe I have a case with merit.";
+  const TWO = "I cannot pay any of the filing fees or other costs of this action because I do not have sufficient income or resources.";
+  test("the signing date's help quotes both, before the oath it's signed under", async () => {
+    await reset(p); await pick(p, "feewaiver"); await walk(p, "signDate");
+    const help = await p.textContent("#qhelp");
+    assert.ok(help.includes(`The Verified Motion for Fee Waiver's statements 1 and 2 are: "${ONE}" and "${TWO}" You sign the Verified Motion for Fee Waiver under oath`), help);
+  });
+  test("edge: both are on the official form's page 3, word for word", async () => {
+    const text = await p.evaluate(async () => {
+      await loadPreviewTools(); await loadPdfTools(OFFICIAL.feeWaiverPacket.file);
+      const doc = await whereDoc(OFFICIAL.feeWaiverPacket.file);
+      return (await (await doc.getPage(3)).getTextContent()).items.map(x => x.str).join("").replace(/\s+/g, "");
+    });
+    // The form sets some letter pairs as one glyph ("fi" as "ﬁ", "ffi" as "ﬃ", "ti" as "H" or ">"), as test 25 allows for.
+    const pairs = { ffi: "ﬃ", ff: "ﬀ", fi: "ﬁ", fl: "ﬂ", ti: "H|>", ft: "S", tt: "O" };
+    const loose = t => t.replace(/\s+/g, "").replace(/ffi|ff|fi|fl|ti|ft|tt|./g, k => pairs[k] ? `(?:${k}|${pairs[k]})` : k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    for (const [n, said] of [[1, ONE], [2, TWO]]) assert.match(text, new RegExp(loose(`${n}. ${said}`)), `${n}. ${said}`);
+  });
+  test("edge: only the fee waiver: the continuance's signing help doesn't quote them", async () => {
+    await reset(p); await pick(p, "continuance"); await walk(p, "signDate");
+    assert.doesNotMatch(await p.textContent("#qhelp"), /case with merit|statements 1 and 2/);
   });
 });

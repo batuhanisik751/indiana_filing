@@ -4,7 +4,8 @@
    ===================================================================== */
 const SIGN_HELP = {
   court: "This date is printed next to the signature lines. Indiana Legal Help says forms must be signed before they are filed.",
-  feewaiver: "This date is printed next to the signature line. If you file on paper, the official instructions say to sign after you print the form. You sign the Verified Motion for Fee Waiver under oath: it ends, \"I affirm under penalties for perjury that the foregoing representations and statements are true.\"",
+  // Its sworn statements 1 and 2 print on the form, but no screen showed them (BT122).
+  feewaiver: "This date is printed next to the signature line. If you file on paper, the official instructions say to sign after you print the form. The Verified Motion for Fee Waiver's statements 1 and 2 are: \"I wish to file this action and I believe I have a case with merit.\" and \"I cannot pay any of the filing fees or other costs of this action because I do not have sufficient income or resources.\" You sign the Verified Motion for Fee Waiver under oath: it ends, \"I affirm under penalties for perjury that the foregoing representations and statements are true.\"",
   // The Verified Motion for Continuance is signed under oath too (first-time user review: nothing said so).
   continuance: "This date is printed next to the signature lines. Indiana Legal Help says forms must be signed before they are filed. You sign the Verified Motion for Continuance under oath: it ends, \"I affirm under penalties for perjury that the statements above are true.\"",
 };
