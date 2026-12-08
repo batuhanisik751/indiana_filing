@@ -2,7 +2,7 @@
 // fixed most important first.
 import { describe, test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES } from "../lib.mjs";
+import { fresh, close, inject, editHere, editAnswer, fieldRows, step, SAVED, VALUES, flagsFor, scoreMatchesFlags } from "../lib.mjs";
 
 let p;
 before(async () => { p = await fresh(); });
@@ -247,5 +247,33 @@ describe("BT112. A double tap on Continue moves on one question even when the ta
     await tapTwice(q, 'input[name=ans][value="wages"]');
     assert.equal(await box.isChecked(), false);
     await q.context().close();
+  });
+});
+
+describe("BT144. \"I'm not sure\" on per week or per month is Missing, as the wages it blanks are", () => {
+  // Wages, item 6 and Total Income printed blank, yet the summary said every needed answer was in, with a check that
+  // offered a blank that quietly meant per month.
+  const UNSURE = { incomeKinds: "wages", expenseKinds: "none", payType: "hourly", hourlyRate: "12.50", hoursPeriod: "", monthlyHours: "40" };
+  test("hours typed, period not sure: Missing, saying wages and Total Income stay blank; the bar counts it as needed", async () => {
+    await inject(p, "feewaiver", UNSURE, { hoursPeriod: true });
+    const [f, ...more] = await flagsFor(p, "hoursPeriod");
+    assert.equal(more.length, 0);
+    assert.match(f, /^missing\|Hours counted per week or per month\|You marked this "I'm not sure\." The Verified Motion for Fee Waiver works out wages as dollars per hour times hours per month, so the tool needs to know whether the hours are per week or per month\. Until you answer, wages and Total Income stay blank\. /);
+    assert.match(f, /Then come back and answer it\.$/);
+    assert.doesNotMatch(f, /leave it blank/);
+    const s = await p.evaluate(() => completeness());
+    assert.equal(s.total - s.filled, 1);
+    assert.equal(await scoreMatchesFlags(p), true);
+  });
+  test("a salary works the same way", async () => {
+    await inject(p, "feewaiver", { ...UNSURE, payType: "salary", payPeriod: "month", payAmount: "2000", hourlyRate: "" }, { hoursPeriod: true });
+    assert.match((await flagsFor(p, "hoursPeriod"))[0], /^missing\|/);
+    assert.equal(await scoreMatchesFlags(p), true);
+  });
+  test("edge: skipped (not marked), it isn't needed and isn't flagged: the hours count per month", async () => {
+    await inject(p, "feewaiver", { ...UNSURE, monthlyHours: "160" }); // 40 a month would ask if it's per week
+    assert.deepEqual(await flagsFor(p, "hoursPeriod"), []);
+    const s = await p.evaluate(() => completeness());
+    assert.equal(s.total, s.filled);
   });
 });

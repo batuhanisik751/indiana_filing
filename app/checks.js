@@ -6,11 +6,14 @@ const kindsChosen = (a, gate) => {
   const keys = (steps.find(s => s.id === gate)?.options || []).map(o => o[0]).filter(k => k !== "none");
   return String(a[gate] ?? "").split(",").some(k => keys.includes(k));
 };
+// "I'm not sure" on per week or per month leaves wages and Total Income blank on the sworn motion, so then that optional
+// question is needed, like the pay period (BT144). Skipped, it isn't: the hours count per month.
+const wagesWaitHere = (s, a) => s.id === "hoursPeriod" && periodUnsure(a);
 function completeness() {
   const a = visibleAnswers(), vis = visible();
   const badNum = s => (s.type === "money" || s.type === "number") && !empty(a[s.id]) && !validNum(s, a[s.id]);
   const isIn = s => !empty(a[s.id]) && !badNum(s) && !notAnAnswer(s, a[s.id]);
-  const need = vis.filter(s => !s.optional || s.sworn || badNum(s) || chosenKind(s, a)); // an amount whose kind was checked is needed
+  const need = vis.filter(s => !s.optional || s.sworn || badNum(s) || chosenKind(s, a) || wagesWaitHere(s, a)); // an amount whose kind was checked is needed
   let total = need.length, filled = need.filter(isIn).length;
   if (sitKey === "respond") { // the Answer's three paragraph lists count once: at least one has to have something
     total++;
@@ -135,6 +138,7 @@ const BLANK_WHY = {
   acceptEmail: ["Trial Rule 3.1 says the Appearance must state whether you will accept court papers by email.", "tr31"],
   monthlyHours: ["The Verified Motion for Fee Waiver works out wages as dollars per hour times hours per month."],
   payPeriod: ["The Verified Motion for Fee Waiver counts wages per month, so the tool needs to know how often this pay is counted to work out the monthly wages. Until you answer, wages and Total Income stay blank."],
+  hoursPeriod: ["The Verified Motion for Fee Waiver works out wages as dollars per hour times hours per month, so the tool needs to know whether the hours are per week or per month. Until you answer, wages and Total Income stay blank."],
   otherIncomeDesc: ["The Verified Motion for Fee Waiver says to describe other income."],
   bank: ["The Verified Motion for Fee Waiver asks how much you have in the bank."],
   otherCostsDesc: ["The Verified Motion for Fee Waiver says to describe other expenses."],
@@ -385,7 +389,7 @@ function runChecks() {
   // "I'm not sure" typed into a box would print on the form. The button is what flags it instead.
   vis.filter(s => notAnAnswer(s, a[s.id])).forEach(s => {
     handled.add(s.id);
-    flags.push({ level: s.optional && !s.sworn && !chosenKind(s, a) ? "check" : "missing", title: s.service ? `Certificate of Service: ${s.label}` : s.label, fix: s.id,
+    flags.push({ level: s.optional && !s.sworn && !chosenKind(s, a) && !wagesWaitHere(s, a) ? "check" : "missing", title: s.service ? `Certificate of Service: ${s.label}` : s.label, fix: s.id,
       why: s.id === "courtTypeOther" && /^court[.!]*$/i.test(String(a[s.id]).trim()) ? "The form already prints the word COURT, so this leaves the court type blank. Type the kind of court, like Probate."
         : `You typed "${String(a[s.id]).trim()}". That will print on the form. If you don't know yet, clear it and choose "I'm not sure" so it's flagged here instead.${s.id === "email" && NO_WORDS.test(String(a[s.id]).trim()) && !NOT_KNOWN.test(String(a[s.id]).trim()) ? ` If you don't have one, ${sitKey === "feewaiver" ? "leave this blank" : "type None"}.` : ""}` });
   });
@@ -600,9 +604,9 @@ function runChecks() {
   // A required one is still missing from the form, so it's flagged that way.
   vis.filter(s => unsure[s.id] && empty(a[s.id])).forEach(s => {
     handled.add(s.id);
-    flags.push({ level: s.optional && !s.sworn && !chosenKind(s, a) ? "check" : "missing", title: s.service ? `Certificate of Service: ${s.label}` : s.label, fix: s.id, unsure: true, link: blankWhy(s).link || unsureLink(s),
+    flags.push({ level: s.optional && !s.sworn && !chosenKind(s, a) && !wagesWaitHere(s, a) ? "check" : "missing", title: s.service ? `Certificate of Service: ${s.label}` : s.label, fix: s.id, unsure: true, link: blankWhy(s).link || unsureLink(s),
       // A question the form needs keeps the reason it matters, and the rule that gives it. A question that protects an address says what it isn't protecting yet.
-      why: `You marked this "I'm not sure." ${!s.optional && blankWhy(s).why !== "This is blank." ? `${blankWhy(s).why} ` : ""}${printingAnyway(s, a)}${unsureAdvice(s)} ${unsureNext(s, "summary")}`.trim() });
+      why: `You marked this "I'm not sure." ${(!s.optional || wagesWaitHere(s, a)) && blankWhy(s).why !== "This is blank." ? `${blankWhy(s).why} ` : ""}${printingAnyway(s, a)}${unsureAdvice(s)} ${unsureNext(s, "summary")}`.trim() });
   });
 
   // Everything else that is required but blank.

@@ -53,6 +53,8 @@ function unsureNext(step, where) {
   if (step.id === "localRuleText" && sitKey !== "feewaiver") return ""; // the advice already says
   // Item 6 of the sworn motion doesn't say this date is optional, so the tool doesn't either.
   if (step.id === "spokeDate") return where === "summary" ? "Then come back and answer it." : "Answer it any time; until then it is flagged at the end.";
+  // Left blank, the hours count per month: not a neutral blank, so it isn't offered as one (BT144).
+  if (step.id === "hoursPeriod") return where === "summary" ? "Then come back and answer it." : "Answer it any time; until then it is flagged at the end.";
   if (where === "summary") return step.optional ? "To leave it blank, choose Fix, then Save and review." : "Then come back and answer it.";
   return returnToSummary && step.optional ? "To leave it blank, choose Save and review." : "Answer it any time; until then it is flagged at the end.";
 }
