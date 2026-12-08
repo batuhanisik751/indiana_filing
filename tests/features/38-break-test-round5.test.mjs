@@ -1092,3 +1092,31 @@ describe("BT150. Send a copy and the steps PDF button", () => {
     await q.context().close();
   });
 });
+
+describe("BT149. The steps PDF doesn't freeze the page on a long name with no spaces", () => {
+  // The steps PDF made with this name: how long it took, how many Q's it prints, and its widest piece of the name.
+  const make = (q, name) => q.evaluate(async name => {
+    await loadPreviewTools();
+    const t = performance.now(), bytes = await stepsPdf("respond", { ...visibleAnswers(), name });
+    const ms = performance.now() - t;
+    const doc = await pdfjsLib.getDocument({ data: bytes }).promise, items = [];
+    for (let i = 1; i <= doc.numPages; i++) items.push(...(await (await doc.getPage(i)).getTextContent()).items);
+    const pieces = items.filter(x => /^[Qx]+"?$/.test(x.str));
+    return { ms, qs: items.map(x => x.str).join("").split("Q").length - 1, widest: Math.max(0, ...pieces.map(x => x.width)), pieces: pieces.length };
+  }, name);
+  test("a 6,000-letter name, e-filed, is made in a few seconds, all of it, broken to fit the page", async () => {
+    await inject(p, "respond", { fileMethod: "efile" });
+    const base = await make(p, "Mo");
+    const r = await make(p, "Qx".repeat(3000));
+    assert.ok(r.ms < 3000, `${Math.round(r.ms)} ms`);
+    assert.equal(r.qs - base.qs, 3000, "every letter of the name is printed");
+    assert.ok(r.pieces > 10);
+    assert.ok(r.widest <= 612 - 2 * 54, `a piece of the name is ${r.widest} wide`);
+  });
+  test("edge: the box's limit, 20,000 letters, too", async () => {
+    await inject(p, "respond", { fileMethod: "efile" });
+    const r = await make(p, "Q".repeat(20000));
+    assert.ok(r.ms < 5000, `${Math.round(r.ms)} ms`);
+    assert.ok(r.widest <= 612 - 2 * 54, `a piece of the name is ${r.widest} wide`);
+  });
+});

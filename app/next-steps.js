@@ -510,13 +510,18 @@ async function stepsPdf(key, a) {
   const write = (text, f, size, after = 4) => {
     const lines = [];
     let cur = "";
+    // No line holds more than this many characters (none of the font's letters is narrower than a tenth of its size), so
+    // only a word's start is measured.
+    const most = Math.ceil(width / (size * 0.1)) + 1, tooWide = s => f.widthOfTextAtSize(s, size) > width;
     for (let word of safe(text).replace(/\s+/g, " ").trim().split(" ")) {
-      // A word wider than the page, like a long web address, is broken where it reaches the edge.
-      while (f.widthOfTextAtSize(word, size) > width) {
-        let n = word.length;
-        while (n > 1 && f.widthOfTextAtSize(word.slice(0, n), size) > width) n--;
+      // A word wider than the page, like a long web address, is broken where it reaches the edge. The longest start that
+      // fits is found by halving: trying one letter shorter at a time froze the page for about 105 seconds on a pasted
+      // 10,000-letter name (BT149).
+      while (tooWide(word.slice(0, most))) {
+        let lo = 1, hi = Math.min(word.length, most);
+        while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (tooWide(word.slice(0, mid))) hi = mid - 1; else lo = mid; }
         if (cur) { lines.push(cur); cur = ""; }
-        lines.push(word.slice(0, n)); word = word.slice(n);
+        lines.push(word.slice(0, lo)); word = word.slice(lo);
       }
       const next = cur ? `${cur} ${word}` : word;
       if (cur && f.widthOfTextAtSize(next, size) > width) { lines.push(cur); cur = word; } else cur = next;
