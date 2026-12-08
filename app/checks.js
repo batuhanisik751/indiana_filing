@@ -215,10 +215,16 @@ function printingAnyway(s, a) {
   const typed = (PROTECTS[s.id] || []).filter(k => !empty(a[k]));
   return typed.length ? `Your ${contactWords(typed)} will print on the form. If you need ${typed.length > 1 ? "them" : "it"} kept confidential, clear ${typed.length > 1 ? "them" : "it"}. ` : "";
 }
+const SALARY_HOURS_WHY = {
+  monthlyHours: "The Verified Motion for Fee Waiver lists wages as dollars per hour times hours per month. Your wages per hour are worked out by dividing your pay by these hours, so until you answer, the hours and wages per hour stay blank.",
+  hoursPeriod: "The Verified Motion for Fee Waiver lists wages as dollars per hour times hours per month, so the tool needs to know whether the hours are per week or per month to work out your wages per hour. Until you answer, the hours and wages per hour stay blank.",
+};
 function blankWhy(s) {
   // Someone in the Address Confidentiality Program: the rule's exception is the part that may apply to them.
   const exception = answers.acp === "yes" && (s.id === "phone" || s.id === "email") ? ' The rule makes an exception where this is "protected from public access" or may be "withheld or replaced by a public mailing address."' : "";
   if (sitKey === "feewaiver" && s.id === "county") return { why: "The top of the official form names the county where you're filing." };
+  // A salary or pay by the job: the hours only divide the pay for the per-hour line; the wages print without them (BT145).
+  if (sitKey === "feewaiver" && salaried(answers) && SALARY_HOURS_WHY[s.id]) return { why: SALARY_HOURS_WHY[s.id] };
   if (sitKey === "feewaiver" && s.id === "phone") return { why: `${T111} If you don't have one, type None.${exception}`, link: RULES.tr111 }; // this form doesn't call it required
   const [why, rule] = BLANK_WHY[s.id.replace(/^(svc|rel)\d/, "$1").replace(/^svcMore\d$/, "svcMore")] || ["This is blank."];
   return rule ? { why: why + exception, link: RULES[rule] } : { why };
@@ -544,25 +550,27 @@ function runChecks() {
       if (a.related === "yes" && empty(a[`rel${i}Caption`]) && !empty(a[`rel${i}Number`]))
         flags.push({ level: "check", title: `Related case ${i} caption`, why: `You gave a case number for related case ${i} but no caption (case name), so the number prints next to a blank line.`, fix: `rel${i}Caption` });
     });
+    // For a salary or pay by the job the hours don't change the wages, only the per-hour figure (BT145).
+    const hoursGo = salaried(a) ? "this number is used to work out the wages per hour on this sworn form" : "this number goes into the wages on this sworn form";
     if (has("monthlyHours") && a.hoursPeriod === "week" && toNum(a.monthlyHours) > 168)
-      flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A week has at most 168 hours, and this number goes into the wages on this sworn form. Check it, and check that you meant hours per week." });
+      flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: `A week has at most 168 hours, and ${hoursGo}. Check it, and check that you meant hours per week.` });
     else if (has("monthlyHours") && a.hoursPeriod !== "week" && toNum(a.monthlyHours) > 744)
-      flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "A month has at most 744 hours, and this number goes into the wages on this sworn form. Check it." });
+      flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: `A month has at most 744 hours, and ${hoursGo}. Check it.` });
     // A salary or pay by the job with 0 hours: the form's wages per hour can't be worked out, so it stays blank.
-    if (has("monthlyHours") && salaried(a) && !wagesWaitOn(a) && hoursPerMonth(a) <= 0)
+    if (has("monthlyHours") && salaried(a) && !rateWaitOn(a) && hoursPerMonth(a) <= 0)
       flags.push({ level: "check", title: "Hours worked", fix: "monthlyHours", why: "The form lists wages as dollars per hour times hours per month. With 0 hours worked, the wages per hour can't be worked out, so that line stays blank on this sworn form. Enter the hours worked." });
     // A weekly number given as monthly counts about a quarter of the wages (Indiana Legal Help's review: 40 typed as
     // hours per month). Few hours a month can be right, so this only asks.
     else if (has("monthlyHours") && a.hoursPeriod !== "week" && !periodUnsure(a) && toNum(a.monthlyHours) > 0 && toNum(a.monthlyHours) <= 60) {
       const n = toNum(a.monthlyHours);
-      flags.push({ level: "check", title: "Hours worked", fix: "hoursPeriod", why: `${n} hours a month is about ${Math.round(n * 12 / 52)} hours a week, and this number goes into the wages on this sworn form. If ${n} is the hours worked per week, choose Per week, so the form counts about ${Math.round(n * 52 / 12)} hours a month.` });
+      flags.push({ level: "check", title: "Hours worked", fix: "hoursPeriod", why: `${n} hours a month is about ${Math.round(n * 12 / 52)} hours a week, and ${hoursGo}. If ${n} is the hours worked per week, choose Per week, so the form counts about ${Math.round(n * 52 / 12)} hours a month.` });
     }
     vis.filter(s => s.type === "money" && s.id !== "hourlyRate" && s.id !== "payAmount" && validNum(s, a[s.id]) && toNum(a[s.id]) >= 100000).forEach(s =>
       flags.push({ level: "check", title: s.label, fix: s.id, why: `$${money(toNum(a[s.id]))} is unusually high for this sworn form. Check the number, including the decimal point.` }));
     if (!salaried(a) && toNum(a.hourlyRate) >= 100)
       flags.push({ level: "check", title: "Wages per hour", fix: "hourlyRate", why: `$${money(toNum(a.hourlyRate))} an hour is unusually high, and it goes on this sworn form. Check this number, including the decimal point.` });
     // Pay that works out to $100 an hour or more is often a yearly amount entered as monthly, or a decimal point off.
-    if (has("payAmount") && !wagesWaitOn(a) && payRateCents(a) >= 10000)
+    if (has("payAmount") && !rateWaitOn(a) && payRateCents(a) >= 10000)
       flags.push({ level: "check", title: "Pay before taxes", fix: "payAmount", why: `$${money(toNum(a.payAmount))} ${PAY_PERIODS[a.payPeriod].per} for ${hoursPerMonth(a)} hours a month works out to $${money(payRateCents(a) / 100)} an hour, which is unusually high, and it goes on this sworn form. Check the amount, including the decimal point, and how often it's paid.` });
     // With kinds checked in the list, each checked kind with no amount has its own flag instead.
     if (!anyAmount(a, EARNED_IDS) && a.incomeKinds !== "none" && !kindsChosen(a, "incomeKinds"))

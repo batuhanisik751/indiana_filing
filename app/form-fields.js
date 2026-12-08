@@ -137,8 +137,12 @@ const payRateCents = a => !salaried(a) ? Math.round(amountOf(a.hourlyRate) * 100
   : hoursPerMonth(a) > 0 ? Math.round(wageCents(a) / hoursPerMonth(a)) : 0;
 // "I'm not sure" about per week or per month: the hours can't be read until it's answered.
 const periodUnsure = a => Object.hasOwn(a, "hoursPeriod") && empty(a.hoursPeriod) && !!unsure.hoursPeriod;
-// What the wages are still waiting for, in the order it's asked, or "" once they can be worked out.
-const wagesWaitOn = a => salaried(a) && !PAY_PERIODS[a.payPeriod] ? "payPeriod" : periodUnsure(a) ? "hoursPeriod" : !isNum(a.monthlyHours) ? "monthlyHours" : "";
+// What the month's wages are still waiting for, in the order it's asked, or "" once they can be worked out. A salary or
+// pay by the job is already a month's pay without the hours: they only divide it for the per-hour line (BT145).
+const hoursWaitOn = a => periodUnsure(a) ? "hoursPeriod" : !isNum(a.monthlyHours) ? "monthlyHours" : "";
+const wagesWaitOn = a => salaried(a) ? (PAY_PERIODS[a.payPeriod] ? "" : "payPeriod") : hoursWaitOn(a);
+// What the per-hour line is waiting for: for a salary or pay by the job, the hours too.
+const rateWaitOn = a => wagesWaitOn(a) || (salaried(a) ? hoursWaitOn(a) : "");
 // What Total Income says while it waits, naming what it waits for.
 const WAGES_WAIT = { payPeriod: "Left blank until you say which amount of pay you know", hoursPeriod: "Left blank until you say whether the hours are per week or per month", monthlyHours: "Left blank until you enter your hours worked" };
 const wages = a => wagesWaitOn(a) ? 0 : wageCents(a) / 100;
@@ -231,7 +235,7 @@ function feeWaiverFields(a) {
   );
   // Wages are entered either per hour or as pay (salary or by the job); hidden answers aren't in `a`.
   const hasWages = salaried(a) ? amountOf(a.payAmount) > 0 : amountOf(a.hourlyRate) > 0;
-  const waitOn = hasWages ? wagesWaitOn(a) : "";
+  const waitOn = hasWages ? wagesWaitOn(a) : "", rateWait = hasWages ? rateWaitOn(a) : "";
   const weekly = weeklyHours(a) && isNum(a.monthlyHours);
   // Per week with no hours yet: the box here and on the page takes hours per week, so it says so. Labeled per month, 160
   // typed as a month's hours was counted as 160 a week, and the sworn income came out over four times too high (BT142).
@@ -242,8 +246,9 @@ function feeWaiverFields(a) {
       // Worked out from the pay and the hours, so it can't be changed on the form itself, only through those questions.
       ? { from: ["payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per hour (worked out from your pay)",
           // With no hours, a per-hour figure can't be worked out: it stays blank, and a check says so (not $0.00).
-          hasWages && !waitOn ? (hoursPerMonth(a) > 0 ? `$${money(payRateCents(a) / 100)}` : "Left blank (no hours worked to divide the pay by)") : "Left blank", hasWages ? waitOn || "payAmount" : "payAmount",
-          [{ t: "text", name: "HourlyRate", value: hasWages && !waitOn && hoursPerMonth(a) > 0 ? money(payRateCents(a) / 100) : "" }]) }
+          hasWages && !rateWait ? (hoursPerMonth(a) > 0 ? `$${money(payRateCents(a) / 100)}` : "Left blank (no hours worked to divide the pay by)")
+            : rateWait && rateWait !== waitOn ? WAGES_WAIT[rateWait] : "Left blank", hasWages ? rateWait || "payAmount" : "payAmount",
+          [{ t: "text", name: "HourlyRate", value: hasWages && !rateWait && hoursPerMonth(a) > 0 ? money(payRateCents(a) / 100) : "" }]) }
       : f(FORM.fwMotion, "Wages per hour", isAmount(a.hourlyRate) ? `$${amountOrBlank(a.hourlyRate)}` : "Left blank", "hourlyRate",
           [{ t: "text", name: "HourlyRate", value: moneyOrBlank(a.hourlyRate) }]),
     // Per week, the form gets the month's hours, worked out, so the row can't be changed on the form itself either.
@@ -252,7 +257,7 @@ function feeWaiverFields(a) {
           [{ t: "text", name: "MonthlyHours", value: String(hoursPerMonth(a)) }]) }
       : f(FORM.fwMotion, weekBlank ? "Hours per week (changed into hours per month for the form)" : "Hours per month", hoursOpen ? WAGES_WAIT.hoursPeriod : a.monthlyHours, hoursOpen ? "hoursPeriod" : "monthlyHours",
           [{ t: "text", name: "MonthlyHours", value: !hoursOpen && isNum(a.monthlyHours) ? String(toNum(a.monthlyHours)) : "" }])] : []),
-    { from: ["hourlyRate", "payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per month (worked out for you)", hasWages && !waitOn ? `$${money(wages(a))}` : "Left blank", hasWages ? waitOn || "monthlyHours" : salaried(a) ? "payAmount" : "hourlyRate",
+    { from: ["hourlyRate", "payAmount", "payPeriod", "hoursPeriod", "monthlyHours"], ...f(FORM.fwMotion, "Wages per month (worked out for you)", hasWages && !waitOn ? `$${money(wages(a))}` : "Left blank", hasWages ? waitOn || (salaried(a) ? "payAmount" : "monthlyHours") : salaried(a) ? "payAmount" : "hourlyRate",
       [{ t: "text", name: "MonthlyIncome", value: hasWages && !waitOn ? money(wages(a)) : "" }]) },
     ...INCOME.map(([k, label, , name]) => amountRow(FORM.fwMotion, label, k, a, name)),
   );

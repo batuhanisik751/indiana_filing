@@ -318,7 +318,8 @@ const fwIncomeSteps = sec => [
   { id: "monthlyHours", sec, type: "number", label: "Hours worked",
     showIf: a => listed(a.incomeKinds, "wages") && payEntered(a),
     q: a => a.hoursPeriod === "week" ? "About how many hours are worked per week?" : "About how many hours are worked per month?",
-    help: "We multiply the hourly wage by the hours per month to fill in the monthly wages on the form." },
+    // Pay by the hour is multiplied by the hours; other pay is divided by them, for the per-hour line only (BT145).
+    help: "The form lists wages as dollars per hour times hours per month. For pay by the hour, we multiply the two to fill in the monthly wages. For other pay, we divide the pay by the hours to fill in the wages per hour." },
   ...INCOME.map(([id, label, q]) => ({ id, sec, type: "money", label: `${label} per month`, optional: true, kind: ["incomeKinds", id], showIf: a => listed(a.incomeKinds, id), q, help: incomeHelp })),
   { id: "otherIncomeDesc", sec, type: "textarea", short: true, label: "Description of other income",
     showIf: a => listed(a.incomeKinds, "otherIncome") && toNum(a.otherIncome) > 0,

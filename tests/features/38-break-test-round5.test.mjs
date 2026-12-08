@@ -277,3 +277,38 @@ describe("BT144. \"I'm not sure\" on per week or per month is Missing, as the wa
     assert.equal(s.total, s.filled);
   });
 });
+
+describe("BT145. A salary's monthly wages print without the hours; only the per-hour line waits for them", () => {
+  // A $3,000 monthly salary with the hours skipped printed the wages, item 6 and Total Income blank, with reasons that
+  // said the hours go into the wages. For a salary they only divide the pay for the per-hour line.
+  const SALARY = { incomeKinds: "wages", expenseKinds: "none", payType: "salary", payPeriod: "month", payAmount: "3000", hoursPeriod: "", monthlyHours: "" };
+  const rowAt = async (q, label) => (await fieldRows(q)).find(([l]) => l === label || l.startsWith(`${label} (`));
+  test("hours skipped: wages and Total Income print $3,000.00; the per-hour line waits for the hours; Edit on the wages opens the pay", async () => {
+    await inject(p, "feewaiver", SALARY);
+    assert.deepEqual(await rowAt(p, "Wages per month"), ["Wages per month (worked out for you)", "$3,000.00", "payAmount"]);
+    assert.match(await row(p, "6. and Total Income"), /^\$3,000\.00/);
+    assert.deepEqual(await rowAt(p, "Wages per hour"), ["Wages per hour (worked out from your pay)", "Left blank until you enter your hours worked", "monthlyHours"]);
+    const [f] = await flagsFor(p, "monthlyHours");
+    assert.equal(f, "missing|Hours worked|The Verified Motion for Fee Waiver lists wages as dollars per hour times hours per month. Your wages per hour are worked out by dividing your pay by these hours, so until you answer, the hours and wages per hour stay blank.");
+    assert.equal(await scoreMatchesFlags(p), true);
+  });
+  test("hours typed, per week or per month not sure: wages print; the hours and per-hour line wait, Missing with the salary reason", async () => {
+    await inject(p, "feewaiver", { ...SALARY, monthlyHours: "160" }, { hoursPeriod: true });
+    assert.equal(await row(p, "Wages per month"), "$3,000.00");
+    assert.equal(await row(p, "Wages per hour"), "Left blank until you say whether the hours are per week or per month");
+    const [f] = await flagsFor(p, "hoursPeriod");
+    assert.match(f, /^missing\|.*so the tool needs to know whether the hours are per week or per month to work out your wages per hour\. Until you answer, the hours and wages per hour stay blank\./);
+    assert.equal(await scoreMatchesFlags(p), true);
+  });
+  test("few hours a month for a salary: the check says they work out the wages per hour, not the wages", async () => {
+    await inject(p, "feewaiver", { ...SALARY, monthlyHours: "40", hoursPeriod: "month" });
+    assert.match((await flagsFor(p, "hoursPeriod"))[0], /and this number is used to work out the wages per hour on this sworn form\./);
+    assert.equal(await row(p, "Wages per month"), "$3,000.00");
+  });
+  test("edge: by the hour, skipped hours still leave the wages and Total Income blank, as the form multiplies them", async () => {
+    await inject(p, "feewaiver", { incomeKinds: "wages", expenseKinds: "none", payType: "hourly", hourlyRate: "12.50", hoursPeriod: "", monthlyHours: "" });
+    assert.deepEqual(await rowAt(p, "Wages per month"), ["Wages per month (worked out for you)", "Left blank", "monthlyHours"]);
+    assert.equal(await row(p, "6. and Total Income"), "Left blank until you enter your hours worked");
+    assert.match((await flagsFor(p, "monthlyHours"))[0], /^missing\|Hours worked\|The Verified Motion for Fee Waiver works out wages as dollars per hour times hours per month\.$/);
+  });
+});
