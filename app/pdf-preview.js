@@ -349,7 +349,16 @@ async function renderPreview(bytes, el) {
 const fileStem = s => String(s).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 // Only a real case number goes in a file name. Whatever else was typed in that box might be private.
 const pdfFileCase = () => caseMatch(answers.caseNumber) && visible().some(s => s.id === "caseNumber") ? `-${fileStem(answers.caseNumber).slice(0, 30)}` : "";
+// A double click downloaded two copies (BT150): the same file asked for again within a second is ignored. "The same"
+// is the same PDF made from the same answers (its bytes), or the steps of the same form, never only the same name.
+let lastDownload = { what: null, at: -Infinity };
+function repeatDownload(what) {
+  const now = performance.now(), again = lastDownload.what === what && now - lastDownload.at < 1000;
+  if (!again) lastDownload = { what, at: now };
+  return again;
+}
 function downloadPdf(bytes, name) {
+  if (repeatDownload(bytes)) return;
   const caseNo = pdfFileCase();
   const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
   const link = document.createElement("a");

@@ -558,7 +558,11 @@ async function stepsPdf(key, a) {
   return doc.save();
 }
 async function saveSteps(button) {
+  if (button.disabled || repeatDownload(`steps:${sitKey}`)) return;
   button.disabled = true;
+  // When the PDF can't be made, the page says so beside the button, not only to screen readers (BT150).
+  const err = document.getElementById("stepsErr");
+  if (err) { err.hidden = true; err.textContent = ""; }
   try {
     const url = URL.createObjectURL(new Blob([await stepsPdf(sitKey, visibleAnswers())], { type: "application/pdf" }));
     const link = document.createElement("a");
@@ -569,7 +573,9 @@ async function saveSteps(button) {
     announce("Your next steps are downloading as a PDF. It isn't a court form: don't file it.");
   } catch (e) {
     console.error(e);
-    announce("We couldn't make the PDF of your next steps. They're still on this page.");
+    const msg = "We couldn't make the PDF of your next steps. They're still on this page.";
+    if (err) { err.textContent = msg; err.hidden = false; }
+    announce(msg);
   } finally { button.disabled = false; }
 }
 
@@ -578,11 +584,12 @@ function nextStepsHtml(key, a) {
   return `
     <h2 class="sub">What to do next</h2>
     <p class="stepsave"><button class="link" id="saveSteps">Save or print these steps (PDF)</button> <small>Not a court form: don't file it.</small></p>
+    <p class="err" id="stepsErr" hidden></p>
     <ol class="steps">${nextSteps(key, a).map(s => `
       <li><strong>${esc(s.title)}</strong>
-        <p>${termify(s.short || s.body, key, a)}</p>
+        <p>${termify(cleanText(s.short || s.body), key, a)}</p>
         ${s.date ? `<div class="cal"><button class="link" data-ics="${s.date}">Add it to my calendar</button> <small class="calnote">Made on this device. Nothing is sent, and it says only "Court date".</small></div>` : ""}
-        ${s.short ? moreHtml(`<p>${termify(s.body, key, a)}</p>${srcs(s)}`, "More, with sources", `step:${s.title}`) : srcs(s)}
+        ${s.short ? moreHtml(`<p>${termify(cleanText(s.body), key, a)}</p>${srcs(s)}`, "More, with sources", `step:${s.title}`) : srcs(s)}
       </li>`).join("")}
     </ol>
     <div class="termbox" id="termbox" hidden></div>`;

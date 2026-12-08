@@ -1054,3 +1054,41 @@ describe("BT146. Smaller gaps in the wage checks", () => {
     assert.match(says, /0 hours worked with a salary or pay by the job, which leaves the wages per hour blank/);
   });
 });
+
+describe("BT150. Send a copy and the steps PDF button", () => {
+  const onSummary = async (q, over = {}) => { await inject(q, "respond", over); await q.evaluate(() => { mode = "summary"; render(); }); };
+  test("an unclosed right-to-left mark in the other party's name doesn't turn the Send a copy sentence around on screen", async () => {
+    await onSummary(p, { svc1Name: "Jane Doe‮", svc1Address: "12 Main St, Gary, IN 46802" });
+    const text = await p.textContent("ol.steps");
+    assert.ok(text.includes("Jane Doe, 12 Main St, Gary, IN 46802"), text.slice(0, 300));
+    assert.doesNotMatch(text, /[‪-‮⁦-⁩‎‏]/);
+  });
+  test("when the steps PDF can't be made, the page says so beside the button", async () => {
+    await onSummary(p);
+    assert.equal(await p.isVisible("#stepsErr"), false);
+    await p.evaluate(() => { window._stepsPdf = stepsPdf; stepsPdf = async () => { throw new Error("offline"); }; });
+    await p.click("#saveSteps");
+    await p.waitForSelector("#stepsErr:not([hidden])");
+    assert.equal(await p.textContent("#stepsErr"), "We couldn't make the PDF of your next steps. They're still on this page.");
+    await p.evaluate(() => { stepsPdf = window._stepsPdf; });
+  });
+  test("a double click on Save or print these steps, or on Download all forms, downloads one copy", async () => {
+    const q = await fresh();
+    await onSummary(q);
+    // Counts downloads started: a click on a link with a file name.
+    await q.evaluate(() => { window._made = 0; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window._made++; return click.call(this); }; });
+    await q.dblclick("#saveSteps");
+    await q.waitForFunction(() => window._made > 0, null, { timeout: 30000 });
+    await q.waitForTimeout(1500);
+    assert.equal(await q.evaluate(() => window._made), 1);
+    await ready(q);
+    await q.evaluate(() => { window._made = 0; });
+    await q.dblclick("#dlAll");
+    await q.waitForTimeout(500);
+    assert.equal(await q.evaluate(() => window._made), 1);
+    // A second download on purpose, a moment later, still works.
+    await q.waitForTimeout(1100); await q.click("#dlAll");
+    assert.equal(await q.evaluate(() => window._made), 2);
+    await q.context().close();
+  });
+});
