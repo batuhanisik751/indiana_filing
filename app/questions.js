@@ -263,7 +263,7 @@ const fwHouseholdSteps = sec => [
     help: "The form says: \"I am responsible for the financial support of the following people who live in my household.\" List their names, or type None if there's no one." },
 ];
 
-const incomeHelp = "The form asks for the combined monthly income, before taxes, of all the people you are responsible for supporting. Leave this blank if none.";
+const incomeHelp = "The form asks for the combined monthly income, before taxes, of all the people you are responsible for supporting.";
 const INCOME = [
   ["unemployment", "Unemployment compensation", "How much unemployment compensation is received each month?", "MonthlyUnemployment"],
   ["tanf", "AFDC/TANF benefits", "How much is received in AFDC/TANF benefits each month?", "MonthlyAFDC/TANF"],
@@ -275,6 +275,10 @@ const INCOME = [
 // is asked, as before. "None of these" swears to $0.00, so that total prints. kind ties an amount to its list.
 const listed = (v, key) => empty(v) || String(v).split(",").includes(key);
 const chosenKind = (s, a) => !!s.kind && !empty(a[s.kind[0]]) && String(a[s.kind[0]]).split(",").includes(s.kind[1]);
+// The line under an answer box about needing it. An amount whose kind was checked in a "Which of these" list is needed
+// (left blank, it's flagged Missing); asked about every kind because the list was skipped, a blank one means none (BT120).
+const needLine = (s, a) => chosenKind(s, a) ? "Needed because you checked it in the list. You can skip it for now; it will be flagged at the end."
+  : s.need || (s.optional && !s.sworn ? (s.kind ? "Optional. Leave this blank if none." : "Optional.") : "Needed for your form. You can skip it for now; it will be flagged at the end.");
 // How wages are paid (payType): blank is by the hour, as the form itself asks. PAY_PERIODS turn pay into a month's pay.
 const salaried = a => a.payType === "salary" || a.payType === "job";
 const PAY_PERIODS = {
@@ -298,7 +302,7 @@ const fwIncomeSteps = sec => [
     need: "If you skip this, you'll be asked for the pay per hour.",
     options: [["hourly", "By the hour"], ["salary", "A salary"], ["job", "By the job, piece or commission"]] },
   { id: "hourlyRate", sec, type: "money", label: "Wages per hour", optional: true, kind: ["incomeKinds", "wages"], showIf: a => listed(a.incomeKinds, "wages") && !salaried(a),
-    q: "If wages are earned, how much is paid per hour?",
+    q: a => listed(a.incomeKinds, "wages") && !empty(a.incomeKinds) ? "How much is paid per hour?" : "If wages are earned, how much is paid per hour?",
     help: `The form lists wages as dollars per hour times hours per month. ${incomeHelp}` },
   { id: "payPeriod", sec, type: "choice", label: "How often the pay is counted", showIf: a => listed(a.incomeKinds, "wages") && salaried(a),
     q: "Which amount of pay do you know?",
@@ -348,7 +352,7 @@ const fwExpenseSteps = sec => [
     options: [...EXPENSES.map(([id, label]) => [id, label]), ["none", "None of these"]] },
   ...EXPENSES.map(([id, label]) => ({ id, sec, type: "money", label: `${label} per month`, optional: true, kind: ["expenseKinds", id], showIf: a => listed(a.expenseKinds, id),
     q: id === "childSupportOut" ? "How much child support is paid each month?" : `How much is spent each month on ${label.charAt(0).toLowerCase() + label.slice(1)}?`,
-    help: id === "childSupportOut" ? "This is child support paid, listed under Monthly Expenses on the form. Leave this blank if none." : "The form lists monthly expenses. Leave this blank if none." })),
+    help: id === "childSupportOut" ? "This is child support paid, listed under Monthly Expenses on the form." : "The form lists monthly expenses." })),
   { id: "otherCostsDesc", sec, type: "textarea", short: true, label: "Description of other expenses",
     showIf: a => listed(a.expenseKinds, "otherCosts") && toNum(a.otherCosts) > 0,
     q: "What are the other expenses?", help: "The form says \"Other (please describe).\"" },

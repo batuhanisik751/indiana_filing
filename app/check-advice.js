@@ -55,8 +55,10 @@ function unsureNext(step, where) {
   if (step.id === "spokeDate") return where === "summary" ? "Then come back and answer it." : "Answer it any time; until then it is flagged at the end.";
   // Left blank, the hours count per month: not a neutral blank, so it isn't offered as one (BT144).
   if (step.id === "hoursPeriod") return where === "summary" ? "Then come back and answer it." : "Answer it any time; until then it is flagged at the end.";
-  if (where === "summary") return step.optional ? "To leave it blank, choose Fix, then Save and review." : "Then come back and answer it.";
-  return returnToSummary && step.optional ? "To leave it blank, choose Save and review." : "Answer it any time; until then it is flagged at the end.";
+  // An amount whose kind was checked is needed: left blank, it's still flagged (BT120).
+  const blankOk = step.optional && !chosenKind(step, answers);
+  if (where === "summary") return blankOk ? "To leave it blank, choose Fix, then Save and review." : "Then come back and answer it.";
+  return returnToSummary && blankOk ? "To leave it blank, choose Save and review." : "Answer it any time; until then it is flagged at the end.";
 }
 // The source an "I'm not sure" note names, linked.
 function unsureLink(step) {

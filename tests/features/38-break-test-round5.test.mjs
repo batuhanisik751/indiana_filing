@@ -402,3 +402,43 @@ describe("BT148. A page translator can't rewrite an answer inside its box", () =
     }
   });
 });
+
+describe("BT120. An amount for a kind you checked says it's needed, as the summary treats it", () => {
+  // It said "Optional." and "Leave this blank if none.", then a blank was flagged Missing on the summary.
+  const NEEDED = "Needed because you checked it in the list. You can skip it for now; it will be flagged at the end.";
+  const FOOD = { incomeKinds: "none", expenseKinds: "food", food: "" };
+  test("checked Food: its question says needed, and no help says to leave it blank", async () => {
+    await inject(p, "feewaiver", FOOD);
+    await jump(p, "food");
+    assert.equal(await p.textContent("#qneed"), NEEDED);
+    assert.doesNotMatch(await p.textContent("#qhelp"), /blank/);
+    assert.ok(await p.evaluate(() => runChecks().some(f => f.fix === "food" && f.level === "missing")), "and the summary flags it Missing");
+  });
+  test("the box on the summary says the same", async () => {
+    await inject(p, "feewaiver", FOOD);
+    await editHere(p, "food");
+    assert.match(await p.textContent("#ieNeed"), new RegExp(`^${NEEDED.replace(/[.;]/g, "\\$&")} `));
+    await p.click("#ieCancel");
+  });
+  test("marked \"I'm not sure\", the flag doesn't offer to leave it blank", async () => {
+    await inject(p, "feewaiver", FOOD, { food: true });
+    const [f] = await flagsFor(p, "food");
+    assert.match(f, /^missing\|/);
+    assert.match(f, /Then come back and answer it\.$/);
+    assert.doesNotMatch(f, /leave it blank/);
+  });
+  test("wages checked, by the hour: the question asks the hourly pay without \"If wages are earned\"", async () => {
+    await inject(p, "feewaiver", { incomeKinds: "wages", expenseKinds: "none", payType: "hourly", hourlyRate: "" });
+    await jump(p, "hourlyRate");
+    assert.equal(await p.textContent("#q"), "How much is paid per hour?");
+    assert.equal(await p.textContent("#qneed"), NEEDED);
+  });
+  test("edge: the list skipped, every kind is asked: optional, and a blank means none", async () => {
+    await inject(p, "feewaiver", { incomeKinds: "", expenseKinds: "", food: "", hourlyRate: "" });
+    await jump(p, "food");
+    assert.equal(await p.textContent("#qneed"), "Optional. Leave this blank if none.");
+    await jump(p, "hourlyRate");
+    assert.equal(await p.textContent("#q"), "If wages are earned, how much is paid per hour?");
+    assert.equal(await p.textContent("#qneed"), "Optional. Leave this blank if none.");
+  });
+});

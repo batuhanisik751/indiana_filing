@@ -74,7 +74,7 @@ function inlineBoxHtml(step, label) {
     : step.type === "money" ? `<div class="money"><span aria-hidden="true">$</span><input ${attrs} type="text" inputmode="decimal" value="${esc(v)}" autocomplete="off"></div>`
     : step.type === "number" ? `<input ${attrs} type="text" inputmode="decimal" value="${esc(v)}" autocomplete="off">`
     : `<input ${attrs} type="${step.type === "email" ? "text" : step.type}"${step.type === "email" ? ' inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"' : ""} value="${esc(v)}" autocomplete="off"${limit ? ` max="${limit.date}"` : ""}>`;
-  const need = `${ie.reloaded && ie.erased ? "The answer you erased before reloading isn't kept. Cancel leaves this blank. " : ""}${step.optional && !step.sworn ? `${step.need || "Optional."} ` : ""}${limit ? `It can't be later than your ${limit.name} (${formDate(limit.date)}). ` : ""}Save checks it the same way as the question does.`;
+  const need = `${ie.reloaded && ie.erased ? "The answer you erased before reloading isn't kept. Cancel leaves this blank. " : ""}${step.optional && !step.sworn ? `${needLine(step, answers)} ` : ""}${limit ? `It can't be later than your ${limit.name} (${formDate(limit.date)}). ` : ""}Save checks it the same way as the question does.`;
   return `<div class="inedit">${box}
             <p class="need" id="ieNeed">${esc(need)}</p>
             <p class="err" id="ieErr" role="alert">${esc(ie.err || "")}</p>

@@ -245,7 +245,7 @@ function renderStep() {
     // A phone's number pad has no letters, so "type None" can't be followed there. This puts it in the box (BT66).
     if (step.id === "phone") input += `<p class="need"><button class="link" id="noPhone" type="button">I don't have a phone number</button></p>`;
   }
-  const need = (step.need || (step.optional && !step.sworn ? "Optional." : "Needed for your form. You can skip it for now; it will be flagged at the end."))
+  const need = needLine(step, answers)
     + (limit ? ` It can't be later than your ${limit.name} (${formDate(limit.date)}).` : "")
     + (step.id === "address" && (unsure.acp || unsure.agConfidential) ? " If you're in the Address Confidentiality Program, don't enter your home address here." : "")
     // Before it's typed: in a protection order case, a victim's or witness's contact information is filed differently.
