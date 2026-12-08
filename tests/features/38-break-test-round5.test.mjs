@@ -1120,3 +1120,22 @@ describe("BT149. The steps PDF doesn't freeze the page on a long name with no sp
     assert.ok(r.widest <= 612 - 2 * 54, `a piece of the name is ${r.widest} wide`);
   });
 });
+
+describe("BT152. Screen readers don't hear the arrow on every More", () => {
+  const heard = q => q.locator("body").ariaSnapshot();
+  test("a question's More and the footer's More free help are read without \"›\"", async () => {
+    await reset(p); await pick(p, "respond"); await walk(p, "defenses");
+    const t = await heard(p);
+    assert.match(t, /group: More$/m);
+    assert.doesNotMatch(t, /›/);
+  });
+  test("edge: the summary's flags and the what-fits sources too, and the arrow is still drawn", async () => {
+    await inject(p, "respond", { phone: "" }); await p.evaluate(() => { mode = "summary"; render(); });
+    assert.doesNotMatch(await heard(p), /›/);
+    await p.evaluate(() => { triage = { kind: "smallclaims", canGo: "yes" }; mode = "triage"; render(); });
+    const t = await heard(p);
+    assert.match(t, /What the sources say, in full/);
+    assert.doesNotMatch(t, /›/);
+    assert.match(await p.evaluate(() => getComputedStyle(document.querySelector("details.more > summary"), "::after").content), /›/);
+  });
+});
