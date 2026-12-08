@@ -442,12 +442,16 @@ function downloadIcs(day) {
 // how and when", though the names and addresses were already given). Shorter when it's long: names only, then how many.
 function servedLine(a) {
   const rule = "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case";
+  // A name or address the summary flags as holding a private number isn't copied here, into the steps people are told to
+  // keep or print (BT132): an address is left out, and a name means only how many are listed.
   const people = Array.from({ length: recipientCount(a) }, (_, i) => i + 1).filter(i => !empty(a[`svc${i}Name`]))
-    .map(i => ({ name: a[`svc${i}Name`].trim(), address: String(a[`svc${i}Address`] || "").trim() }));
+    .map(i => ({ name: a[`svc${i}Name`].trim(), address: String(a[`svc${i}Address`] || "").trim() }))
+    .map(x => ({ ...x, address: privateKind(x.address, true) ? "" : x.address, hidden: !!privateKind(x.name) }));
   const none = `${rule}. The Certificate of Service on your form says who, how and when.`;
   if (!people.length) return none;
   const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("; ")} and ${xs[xs.length - 1]}`;
-  for (const list of [and(people.map(x => [x.name, x.address].filter(Boolean).join(", "))), and(people.map(x => x.name)), `the ${people.length} people you listed`]) {
+  const named = people.some(x => x.hidden) ? [] : [and(people.map(x => [x.name, x.address].filter(Boolean).join(", "))), and(people.map(x => x.name))];
+  for (const list of [...named, people.length > 1 ? `the ${people.length} people you listed` : "the person you listed"]) {
     const line = `${rule}: the Certificate of Service on your form lists ${list}.`;
     if (line.length <= 260) return line;
   }

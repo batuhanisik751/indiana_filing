@@ -312,3 +312,24 @@ describe("BT145. A salary's monthly wages print without the hours; only the per-
     assert.match((await flagsFor(p, "monthlyHours"))[0], /^missing\|Hours worked\|The Verified Motion for Fee Waiver works out wages as dollars per hour times hours per month\.$/);
   });
 });
+
+describe("BT132. A private number the summary flags isn't copied into \"Send a copy\" (or the steps PDF made from it)", () => {
+  const sendCopy = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Send a copy to the other side").short);
+  const RULE = "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists";
+  test("a Social Security number in the address: the name is listed, the address isn't", async () => {
+    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802, SSN 123-45-6789" });
+    assert.ok(await p.evaluate(() => runChecks().some(f => f.fix === "svc1Address" && /^Private information/.test(f.title))), "the summary flags it");
+    assert.equal(await sendCopy(p), `${RULE} Acme Credit LLC.`);
+  });
+  test("a card number in a name: only how many are listed, and no other name or address either", async () => {
+    await inject(p, "respond", { svcMore1: "yes", svc1Name: "Midland Funding account 4111 1111 1111 1111", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc2Name: "Carlos Example", svc2Address: "300 Main St, Gary, IN 46402" });
+    assert.ok(await p.evaluate(() => runChecks().some(f => f.fix === "svc1Name" && /^Private information/.test(f.title))), "the summary flags it");
+    assert.equal(await sendCopy(p), `${RULE} the 2 people you listed.`);
+    await inject(p, "respond", { svc1Name: "Midland Funding account 4111 1111 1111 1111", svc1Address: "2 Oak St, Fort Wayne, IN 46802" });
+    assert.equal(await sendCopy(p), `${RULE} the person you listed.`);
+  });
+  test("edge: a street number, ZIP code or suite number alone is still listed", async () => {
+    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "1200 W 86th St, Suite 4000, Indianapolis, IN 46260" });
+    assert.equal(await sendCopy(p), `${RULE} Acme Credit LLC, 1200 W 86th St, Suite 4000, Indianapolis, IN 46260.`);
+  });
+});
