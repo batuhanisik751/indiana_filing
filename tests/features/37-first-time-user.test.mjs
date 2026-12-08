@@ -123,7 +123,7 @@ describe("\"What fits\" screens: a short plain lead, the choices next, and the s
   });
   test("edge: can't go on that date: the lead says the Verified Motion for Continuance asks for a new date", async () => {
     await result("smallclaims", null, "no");
-    assert.equal((await lead())[2], "You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date.");
+    assert.equal((await lead())[2], "You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date. Indiana Legal Help says only an order signed by the judge can change your court date, so until then it stands."); // BT127
   });
   test("a complaint: the twenty days, and what the Answer and the Appearance are, in the instructions' words", async () => {
     await result("debt", "complaint");

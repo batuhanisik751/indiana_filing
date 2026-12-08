@@ -347,11 +347,13 @@ function nextSteps(key, a) {
     : eviction === true ? "Indiana Legal Help says that if you don't show up to your hearing, the court can rule against you without hearing your side."
     : smallClaims ? "In small claims court, Small Claims Rule 10(B) says the court may enter a default judgment against a defendant who doesn't appear."
     : !notSmallClaims ? "In an eviction or small claims case, the official sources say missing it can mean losing without the court hearing your side."
-    : "The court rules this tool cites don't say what happens if you miss a hearing in your kind of case. More has what they do say.";
+    // "The rules don't say what happens" read as "nothing happens" (BT127): lead with what Trial Rule 55 says can happen.
+    // That it doesn't name missing a hearing is under More, with the rule's own words.
+    : "Trial Rule 55 says someone who doesn't follow the court rules may lose by default. More has what it covers.";
   // For the person who started the case.
   const starterLine = notCivil ? "You can ask free legal help what missing a hearing could mean for your case."
     : smallClaims ? "In small claims court, the Small Claims Manual says the court may dismiss the claim if the person who started it doesn't appear."
-    : notSmallClaims ? "The court rules this tool cites don't say what happens if the person who started a case misses a hearing. More has what they do say."
+    : notSmallClaims ? "Trial Rule 41(E) says a case can be dismissed when the person who started it doesn't follow the court rules. More has what it covers."
     : "In small claims court, the Small Claims Manual says the court may dismiss the claim if the person who started it doesn't appear. More has the rules for other courts.";
   if (key === "respond" || key === "appearance") out.push({
     title: "Go to every court date",
@@ -383,7 +385,7 @@ function nextSteps(key, a) {
   // case the person started.
   if (key === "respond" || key === "appearance" || (key === "continuance" && a.role !== "me")) out.push({
     title: "If the court decides you owe money",
-    short: "Indiana Legal Services says a court can't jail you for not paying a judgment debt, but that you must go to a hearing about your income or property if ordered to, even if you have none.",
+    short: "Indiana Legal Services says you can't be jailed for an unpaid judgment debt, but must go to a hearing on your income or property if ordered to, and that missing it and a hearing to explain why may lead to an arrest warrant.",
     body: "Indiana Legal Help says: \"Wage garnishment is when money is taken directly from your paycheck to pay a debt you owe.\" It has a form to ask the court to lower your wage garnishment if it's causing financial hardship. Indiana Legal Services, a nonprofit law firm that gives free civil legal help to eligible low-income people, says proceedings supplemental hearings are held after a court has granted a money judgment against you, to find out if you have any income or property that can be taken to pay it. It says you must go to court if you get an order to appear, even if you have no income or property. It says that if you are notified of the hearing and don't go, the party who was awarded the judgment (the judgment creditor) can ask the court to set a \"rule to show cause\" hearing, where you are ordered to explain why you missed it, and if you also miss that one, the court may issue a warrant for your arrest (called a writ or body attachment). It also says a court may not put you in jail or punish you in any other way for not paying on a judgment debt. The Small Claims Manual also says that if a debtor served with notice of this hearing doesn't attend, the court may set a show cause hearing, and it defines a body attachment as an order of arrest issued when a party doesn't appear at that hearing.",
     links: [SOURCES.proSup, SOURCES.smallClaims, SOURCES.debt, SOURCES.garnishment] });
 
@@ -504,7 +506,7 @@ async function stepsPdf(key, a) {
   let steps;
   try { steps = nextSteps(key, a); } finally { datesOnly = false; }
   // Paper has no "More": the full text is printed under "Details and sources", and the short line says so (BT124).
-  const onPaper = t => t.replace(/\bMore has (what they do say|the rules for other courts)\./g, "Details and sources below have $1.");
+  const onPaper = t => t.replace(/\bMore has (what it covers|the rules for other courts)\./g, "Details and sources below have $1.");
   steps.forEach((s, i) => {
     write(`${i + 1}. ${s.title}`, bold, 12, 2);
     write(onPaper(s.short || s.body), font, 10, 4);

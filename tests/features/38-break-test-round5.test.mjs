@@ -569,7 +569,7 @@ describe("BT124. The steps PDF reads as paper: no \"More\", says what it is on e
     await inject(p, "appearance", { caseNumber: "02D01-2611-CC-001234" });
     const text = (await stepsPdfRead(p)).join(" ");
     assert.doesNotMatch(text, /More has/);
-    assert.match(text, /Details and sources below have what they do say\./);
+    assert.match(text, /Details and sources below have what it covers\./);
     assert.match(text, /Details and sources:/);
     assert.match(text, /This tool explains what each question means\. It does not give legal advice and does not file anything with the court\./);
   });
@@ -658,5 +658,49 @@ describe("BT126. Turning saving on says it stays on this device, and private inf
     await inject(p, "appearance", { county: "" });
     assert.match(await p.textContent(".status"), /items? to review before filing\s*1 missing, \d+ to double-check\./);
     assert.doesNotMatch(await p.textContent(".status"), /private/);
+  });
+});
+
+describe("BT127. What happens if you miss a date is up front on every path", () => {
+  const stepNamed = (q, title) => q.evaluate(t => nextSteps(sitKey, visibleAnswers()).find(s => s.title === t), title);
+  test("a collections (CC) case leads with what Trial Rule 55 says can happen, not \"the rules don't say\"", async () => {
+    await inject(p, "appearance", { caseNumber: "02D01-2611-CC-001234" });
+    const s = await stepNamed(p, "Go to every court date");
+    assert.match(s.short, /Trial Rule 55 says someone who doesn't follow the court rules may lose by default\. More has what it covers\.$/);
+    assert.doesNotMatch(s.short, /don't say what happens/);
+    assert.match(s.body, /The rule doesn't name missing a hearing specifically/);
+    assert.ok(s.short.length <= 260, `${s.short.length}`);
+  });
+  test("someone who started a CC case: Trial Rule 41(E) up front", async () => {
+    await inject(p, "continuance", { caseNumber: "02D01-2611-CC-001234", role: "me" });
+    const s = await stepNamed(p, "If you don't go to court");
+    assert.match(s.short, /Trial Rule 41\(E\) says a case can be dismissed when the person who started it doesn't follow the court rules\. More has what it covers\./);
+    assert.ok(s.short.length <= 260, `${s.short.length}`);
+  });
+  test("proceedings supplemental: the line says what two missed hearings can lead to", async () => {
+    await inject(p, "respond");
+    const s = await stepNamed(p, "If the court decides you owe money");
+    assert.match(s.short, /and that missing it and a hearing to explain why may lead to an arrest warrant\.$/);
+    assert.match(s.body, /if you also miss that one, the court may issue a warrant for your arrest/);
+    assert.ok(s.short.length <= 260, `${s.short.length}`);
+  });
+  test("picking the Answer directly: its card gives the twenty days", async () => {
+    await p.evaluate(() => { resetAnswers(); mode = "pick"; pickMore = true; render(); });
+    assert.match(await p.textContent('.pick[data-k="respond"] .takes'), /The Answer instructions say you generally have twenty days to file it once you've received the Complaint\.$/);
+  });
+  test("small claims, \"No, I can't go\": the date stands until a judge's order, and the jury deadline is on the screen, under More", async () => {
+    await p.evaluate(() => { resetAnswers(); mode = "pick"; render(); });
+    await p.click('.pick[data-kind="smallclaims"]');
+    await p.locator('input[name=ans][value="no"]').check({ force: true }); await p.click("#next");
+    const lead = await p.textContent("#app");
+    assert.match(lead, /Indiana Legal Help says only an order signed by the judge can change your court date, so until then it stands\./);
+    assert.match(await p.textContent("details.more ul.facts"), /Small Claims Rule 4\(C\) says a defendant may request a jury trial by submitting a written request to the court "within ten \(10\) days after receipt of the notice of claim," and that unless filed in that time, the right to a jury trial is waived\./);
+    assert.ok(await p.evaluate(() => [...document.querySelectorAll("#app a")].some(a => a.href === SOURCES.newDate.href)), "links the new-date page");
+  });
+  test("\"Something else, or I'm not sure\" about the papers: a date on them still stands", async () => {
+    await p.evaluate(() => { resetAnswers(); mode = "pick"; render(); });
+    await p.click('.pick[data-kind="debt"]');
+    await p.locator('input[name=ans][value="unsure"]').check({ force: true }); await p.click("#next");
+    assert.match(await p.textContent("#app"), /If your papers give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it\./);
   });
 });

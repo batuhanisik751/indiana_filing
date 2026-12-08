@@ -48,6 +48,9 @@ const SMALL_CLAIMS_FACTS = [
   "A written answer usually isn't filed. Indiana Legal Help says Answers are not usually filed in small claims court or family court, and Small Claims Rule 4 says all defenses are \"deemed at issue without responsive pleadings,\" adding that this does not change the burden of proof.",
   "Indiana Legal Help says that when you respond to a case someone else started, you file an Appearance to tell the court who you are and how the court and others can contact you. Small Claims Rule 4 says the court may ask you to enter an appearance before trial, and that not entering one is not grounds for a default judgment.",
   "The Small Claims Manual says that if the plaintiff shows up and the defendant does not appear at the time on the Notice of Claim (or a continued date), the plaintiff can ask for a default judgment, which it defines as a decision for the plaintiff when the defendant fails to appear in court.",
+  // The ten-day jury deadline was only in next steps, after the forms (BT127). Here it's with the sources' full words:
+  // the lead stays two sentences so the choices are on a phone's first screen.
+  "Small Claims Rule 4(C) says a defendant may request a jury trial by submitting a written request to the court \"within ten (10) days after receipt of the notice of claim,\" and that unless filed in that time, the right to a jury trial is waived.",
   "The Small Claims Manual says it does not address the specific jurisdiction or procedures of Marion County Small Claims Court. If your case is in Marion County, the court directory lists its township small claims courts.",
 ];
 
@@ -61,7 +64,7 @@ function triageResult(t) {
       // "Appearance" next to "appear in court" read as one thing: filling out the form could seem to count as going (BT131).
       // Whether to say outright that it doesn't replace going is left for OJA to word.
       "Indiana Legal Help says a written Answer usually isn't filed in small claims court. Its instructions call the Appearance a form that tells the court and the other party how to contact you: filing it is separate from going to court on your Notice of Claim's date.",
-      ...(t.canGo === "no" ? ["You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date."] : []),
+      ...(t.canGo === "no" ? ["You said you can't go on that date. The Verified Motion for Continuance asks the court for a new date. Indiana Legal Help says only an order signed by the judge can change your court date, so until then it stands."] : []),
       // Only under "What the sources say, in full" since e34ff6b, so someone unsure of the date wasn't told where it is (BT130).
       ...(t.canGo === "unsure" ? ["Not sure about your court date? It is printed on your Notice of Claim, and you can look up your case at mycase.in.gov."] : []),
     ],
@@ -69,7 +72,8 @@ function triageResult(t) {
       "Not sure about your court date? It is printed on your Notice of Claim. You can also look up your case at mycase.in.gov, and Indiana's court staff page says staff can give you information from your case file, including when your next court hearing is."]
       : SMALL_CLAIMS_FACTS,
     sources: [SOURCES.smallClaims, { href: "https://rules.incourts.gov/Content/small-claims/rule4/current.htm", text: "Small Claims Rule 4" }, SOURCES.answerTopic, SOURCES.respond, SOURCES.directory,
-      ...(t.canGo === "unsure" ? [SOURCES.mycase, { href: "https://www.in.gov/courts/selfservice/unrepresented/help", text: "Indiana courts: How court staff can help" }] : [])],
+      ...(t.canGo === "unsure" ? [SOURCES.mycase, { href: "https://www.in.gov/courts/selfservice/unrepresented/help", text: "Indiana courts: How court staff can help" }] : []),
+      ...(t.canGo === "no" ? [SOURCES.newDate] : [])],
     choices: t.canGo === "no"
       ? [["continuance", "Ask the court to move my court date", "Fills the official Appearance and Verified Motion for Continuance."],
          ["appearance", "Fill out the Appearance only", "Gives the court your contact information."]]
@@ -98,8 +102,9 @@ function triageResult(t) {
     facts: [
       "Check the title at the top of your papers. The Small Claims Manual says a small claims case is started with a Notice of Claim, and Indiana Legal Help's Answer instructions define a Complaint as the document a plaintiff files to start a civil lawsuit.",
       "You can look up your case at mycase.in.gov. Indiana's court staff page says staff can give you information from your case file, including when your next court hearing is.",
+      "If your papers give a court date, go to court on that date: Indiana Legal Help says only an order signed by the judge can change it.",
     ],
-    sources: [SOURCES.smallClaims, SOURCES.answerInstructions, SOURCES.mycase, { href: "https://www.in.gov/courts/selfservice/unrepresented/help", text: "Indiana courts: How court staff can help" }, SOURCES.directory, SOURCES.getHelp, SOURCES.helpDesk],
+    sources: [SOURCES.smallClaims, SOURCES.answerInstructions, SOURCES.newDate, SOURCES.mycase, { href: "https://www.in.gov/courts/selfservice/unrepresented/help", text: "Indiana courts: How court staff can help" }, SOURCES.directory, SOURCES.getHelp, SOURCES.helpDesk],
     choices: [],
     papers: [["notice", "My paper says \"Notice of Claim\""], ["complaint", "My paper says \"Complaint\""]],
   };

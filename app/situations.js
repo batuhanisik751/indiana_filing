@@ -37,7 +37,7 @@ const SITUATIONS = {
     pick: "I'm being sued and need to respond to the complaint",
     blurb: "Fills the official Appearance and Answer forms. Indiana Legal Help says Answers are not usually filed in small claims court.",
     title: "Appearance and Answer",
-    bring: "Have the Complaint you received: the Answer goes through its numbered paragraphs.",
+    bring: "Have the Complaint you received: the Answer goes through its numbered paragraphs. The Answer instructions say you generally have twenty days to file it once you've received the Complaint.",
     ready: [
       ["The Complaint you received", "The Answer instructions say you must respond to each part (paragraph number) of it, and that the court will take any part you skip as true.", READY_SRC.answer(1)],
       ["Your defenses, if you have any", "The Answer instructions say you must list your defenses in this initial Answer, and that if you do not list them now, you may lose your right to use them later in the case.", READY_SRC.answer(3)],

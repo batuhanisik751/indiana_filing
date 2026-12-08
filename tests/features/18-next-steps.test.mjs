@@ -55,12 +55,12 @@ describe("Next steps", () => {
   test("edge: for other civil cases it claims no more than the rules it cites", async () => {
     await inject(p, "appearance", { caseNumber: "02D01-2611-CC-001234" });
     const s = await stepNamed("Go to every court date");
-    assert.match(s.line, /The court rules this tool cites don't say what happens if you miss a hearing in your kind of case\. More has what they do say\./);
+    assert.match(s.line, /Trial Rule 55 says someone who doesn't follow the court rules may lose by default\. More has what it covers\./); // BT127
     assert.match(s.body, /Trial Rule 55 .* doesn't name missing a hearing specifically/);
   });
   test("edge: in every situation, nothing says losing is automatic, and every line names its source or is about your own answers", async () => {
     const bad = await p.evaluate(() => {
-      const SOURCED = /Indiana Legal Help|Indiana Legal Services|E-Filing User Guide|Small Claims (Rule|Manual)|court directory|court rules this tool cites|official sources say|fee waiver forms say|this tool|Your (next )?court date|court date you entered|hearing date you entered|Your hearing is still set|Your case type is|Your forms are signed|Your name is blank|This asks the judge|More has|Certificate of Service on your form|These forms don't answer|It says courts differ|You can ask free legal help|left for you to sign|on your papers or at mycase\.in\.gov/;
+      const SOURCED = /Indiana Legal Help|Indiana Legal Services|E-Filing User Guide|Small Claims (Rule|Manual)|Trial Rule \d|court directory|court rules this tool cites|official sources say|fee waiver forms say|this tool|Your (next )?court date|court date you entered|hearing date you entered|Your hearing is still set|Your case type is|Your forms are signed|Your name is blank|This asks the judge|More has|Certificate of Service on your form|These forms don't answer|It says courts differ|You can ask free legal help|left for you to sign|on your papers or at mycase\.in\.gov/;
       const out = [];
       for (const form of ["respond", "appearance", "continuance", "feewaiver"]) for (const fileMethod of ["", "efile", "paper"]) for (const county of ["", "Allen", "Martin", "Greene"])
         for (const role of ["me", "other"]) for (const caseNumber of ["", "02D01-2611-SC-001234", "02D01-2611-EV-001234", "02D01-2611-CC-001234", "02D01-2611-DC-001234", "02D01-2611-CM-001234"])

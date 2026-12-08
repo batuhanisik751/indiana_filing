@@ -364,7 +364,7 @@ describe("Fix 6: it says up front how many questions a form has and what to have
     await reset(p);
     await p.click('.pick[data-kind="debt"]');
     await p.locator('input[name=ans][value="complaint"]').check({ force: true }); await p.click("#next");
-    assert.equal(await p.textContent('[data-start="respond"] .takes'), `About ${(await counts()).respond} questions. Have the Complaint you received: the Answer goes through its numbered paragraphs.`);
+    assert.equal(await p.textContent('[data-start="respond"] .takes'), `About ${(await counts()).respond} questions. Have the Complaint you received: the Answer goes through its numbered paragraphs. The Answer instructions say you generally have twenty days to file it once you've received the Complaint.`);
   });
   test("edge: the count is what each form really starts with", async () => {
     for (const [k, n] of Object.entries(await counts())) {
