@@ -460,3 +460,15 @@ describe("BT119. Fee waiver income is asked in the form's words: you and the peo
     assert.equal(await p.textContent("#q"), "Which of these does your household pay each month?");
   });
 });
+
+describe("BT135. The fee waiver's email question says Yes means only by email", () => {
+  // "Will you accept court papers at this email address?" read as "they can send them there too". The instructions say
+  // to check the box only to have the court communicate with you only by email, if you can check it every day.
+  test("the question and its Yes are in the instructions' terms, and the help quotes the form's box", async () => {
+    await inject(p, "feewaiver", { email: "pat@example.com", acceptEmail: "" });
+    await jump(p, "acceptEmail");
+    assert.equal(await p.textContent("#q"), "Do you want the court to communicate with you only by email?");
+    assert.deepEqual(await p.$$eval("label.choice span", s => s.map(x => x.textContent)), ["No", "Yes, only by email, and I can check my email every day"]);
+    assert.match(await p.textContent("#qhelp"), /only if you want the court to communicate with you only by email and you can check your email every day\. On the form, the box says "I will accept service at the above email address\."$/);
+  });
+});

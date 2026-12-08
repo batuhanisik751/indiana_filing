@@ -227,9 +227,11 @@ const fwYouSteps = sec => {
     { ...base.email, optional: true, showIf: contact, help: "Leave this blank if you don't have one." },
     { id: "acceptEmail", sec, type: "choice", label: "Accept service by email",
       showIf: a => contact(a) && hasEmail(a),
-      q: "Will you accept court papers at this email address?",
-      help: "The official instructions say to check this box only if you want the court to communicate with you only by email and you can check your email every day.",
-      options: [["no", "No"], ["yes", "Yes"]] },
+      // In the instructions' terms: Yes means only by email. "Will you accept court papers at this email address?" read as
+      // "it's fine to send them there too" (BT135). The box on the form still says "I will accept service".
+      q: "Do you want the court to communicate with you only by email?",
+      help: "The official instructions say to check this box only if you want the court to communicate with you only by email and you can check your email every day. On the form, the box says \"I will accept service at the above email address.\"",
+      options: [["no", "No"], ["yes", "Yes, only by email, and I can check my email every day"]] },
     { ...base.phone, showIf: contact, help: "The form asks for your phone number. If you don't have one, type None." },
     { ...base.fax, showIf: contact, noWords: true },
     { id: "related", sec, type: "choice", label: "Related cases",
