@@ -172,6 +172,15 @@ function nextSteps(key, a) {
   const signLines = OFFICIAL[packet].signatures.filter(s => pages.has(s.page)).length;
   const lines = signLines === 1 ? "the signature line" : signLines === 2 ? "both signature lines" : `all ${signLines} signature lines`;
   const hasOrder = docs.includes("order");
+  // Which form each signature line is on, and that the Order is the judge's to sign (BT137): from the Continuance
+  // instructions (page 2) and the Order on Fee Waiver's own "Judicial Officer" line.
+  const NUMS = ["", "one", "two", "three", "four"];
+  const signOn = docs.map(d => OFFICIAL[packet].docs[d]).map(d => [d.name, OFFICIAL[packet].signatures.filter(s => d.pages.includes(s.page)).length]).filter(([, n]) => n);
+  const whereLines = signOn.length > 1 ? `: ${signOn.map(([name, n]) => `${NUMS[n] || n} on the ${name}`).join(" and ")}` : "";
+  const orderLine = !hasOrder ? "" : key === "continuance"
+    ? " The Order on Verified Motion for Continuance is for the judge: the Continuance instructions say it is the form the judge must sign to grant your request."
+    : " The Order on Fee Waiver is for the judge: its signature line is for the \"Judicial Officer.\"";
+  const orderLinks = !hasOrder ? [] : key === "continuance" ? [SOURCES.contInstructions] : [SOURCES.feeWaiverInstructions];
   const clerk = CLERKS[a.county];
   const out = [];
   // A small claims case is known from the case type letters (SC) or a Notice of Claim
@@ -230,15 +239,17 @@ function nextSteps(key, a) {
   if (!efile && !paper) out.push({
     title: "Signing",
     short: "If you e-file, this tool signs the forms \"/s/\" and your name. If you file at the courthouse, Indiana Legal Help says forms must be signed before they are filed.",
-    body: `You haven't chosen how you'll file yet. If you e-file, the E-Filing User Guide allows e-filed documents to be signed with "/s/" and your name, and this tool adds that when you choose e-filing. If you file at the courthouse, print the forms and sign ${lines}: Indiana Legal Help says forms must be signed before they are filed.`,
-    links: [SOURCES.efileGuide, SOURCES.inPerson] });
+    body: `You haven't chosen how you'll file yet. If you e-file, the E-Filing User Guide allows e-filed documents to be signed with "/s/" and your name, and this tool adds that when you choose e-filing. If you file at the courthouse, print the forms and sign ${lines}${whereLines}. Indiana Legal Help says forms must be signed before they are filed.${orderLine}`,
+    links: [SOURCES.efileGuide, SOURCES.inPerson, ...orderLinks] });
   else out.push(efile
     ? { title: "Your signature",
         body: empty(a.name)
           ? "Your name is blank, so there's no signature on the form yet. Add your name, and the form will be signed with \"/s/\" and your name, which the E-Filing User Guide allows for e-filed documents."
           : `Your forms are signed with "/s/ ${signedName(a.name)}" on ${lines}. The E-Filing User Guide allows this for e-filed documents.`,
         links: [SOURCES.efileGuide] }
-    : { title: "Sign by hand", body: `Indiana Legal Help says forms must be signed before they are filed. Filing on paper, ${lines} ${lines === "the signature line" ? "is" : "are"} left for you to sign by hand after you print.`, links: [SOURCES.inPerson] });
+    : { title: "Sign by hand",
+        short: `Filing on paper, ${lines} ${lines === "the signature line" ? "is" : "are"} left for you to sign${whereLines}${hasOrder ? "; the Order is left for the judge to sign" : ""}.`,
+        body: `Indiana Legal Help says forms must be signed before they are filed. Filing on paper, ${lines} ${lines === "the signature line" ? "is" : "are"} left for you to sign by hand after you print${whereLines}.${orderLine}`, links: [SOURCES.inPerson, ...orderLinks] });
 
   // 3. How to file: the e-filing site, or the county clerk's office.
   if (mayEfile) {
@@ -368,6 +379,19 @@ function nextSteps(key, a) {
     // The person who started the case: the eviction sentence is about the other side, so it never applies here.
     body: a.role === "me" ? [dismissFact, starterFact].filter(Boolean).join(" ") : [missFact, defaultFact, noSourceFact].filter(Boolean).join(" "),
     links: [...(a.role === "me" ? (starterFact ? [...(notCivil ? [] : [SOURCES.tr41, SOURCES.tr55]), SOURCES.courtStaff, SOURCES.getHelp] : []) : missLinks), ...(defaultFact ? scLinks : [])] });
+  // What happens on court day, for someone being sued (BT137): Indiana Legal Help's Eviction FAQ for an eviction, and
+  // the Small Claims Manual's trial pages (21 and 24) for small claims. Elsewhere no source this tool uses says.
+  const sued = key === "respond" || key === "appearance" || (key === "continuance" && a.role !== "me");
+  if (sued && eviction === true) out.push({
+    title: "At your court date",
+    short: "Indiana Legal Help says the possession hearing decides if the tenant has to move out, and if so, the court sets a date to be out by, typically two to three weeks away. Indiana Legal Help says to bring 3 paper copies of your evidence.",
+    body: "Indiana Legal Help's Eviction FAQ says an eviction has two hearings. The possession hearing is first, and is when the court decides if the tenant has to move out. The damages hearing is second, often at a later date, and is when the court decides if either party owes money for rent or damages. It says that with final possession, the most common kind, the court sets a date for the tenant to return possession to the landlord, which depends on the court but is typically two to three weeks away, and the tenant must be out of the unit by that date. It also says a landlord can get immediate possession, shortly after the possession hearing, by paying money to the court. To prepare, it says you likely won't be able to use your phone or tablet to show pictures, texts or emails in court, so bring paper copies of any evidence or documents: 3 copies, one for yourself, one for the other party and one for the court. It says that even if you think you're likely to lose, it is better to go to court and tell your side of the story.",
+    links: [SOURCES.evictionFaq] });
+  else if (sued && !notSmallClaims) out.push({
+    title: "At your court date",
+    short: `${ifSC}, the Small Claims Manual says to arrive on time, that the plaintiff presents their case first, and that then you may testify, present witnesses and show evidence like receipts or a written lease, bringing extra copies.`,
+    body: `${ifSC}, the Small Claims Manual says to arrive on time on the day of your trial or hearing, and that if both parties appear, the trial is held "in an informal, yet orderly manner." It says the plaintiff presents their case first, by testifying and having witnesses testify, and the judge may let you ask each witness questions. Then you may testify, present witnesses and present physical evidence, such as receipts or written leases, and it suggests bringing "additional copies of any physical evidence you intend to present." It says exhibits become part of the court record and can't be returned, so if you must keep an original document, bring photocopies too. If a witness won't come on their own, it says you can ask the clerk to issue a subpoena, as early as possible. At the end, each side may be allowed to make a final statement to the judge.`,
+    links: [SOURCES.smallClaims] });
   // Small Claims Rule 4(C): someone being sued can ask for a jury, with a short deadline.
   if ((key === "respond" || key === "appearance" || (key === "continuance" && a.role !== "me")) && !notSmallClaims) out.push({
     title: "If you want a jury trial",

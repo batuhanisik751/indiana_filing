@@ -746,3 +746,40 @@ describe("BT136. Legal words can be tapped on the what-fits screens and next ste
     await p.click("#helpClose");
   });
 });
+
+describe("BT137. The steps say which lines to sign, that the Order is the judge's, and what happens on court day", () => {
+  const stepNamed = (q, title) => q.evaluate(t => nextSteps(sitKey, visibleAnswers()).find(s => s.title === t), title);
+  test("a continuance on paper: the 4 lines by form, and the Order is for the judge, from the Continuance instructions", async () => {
+    await inject(p, "continuance", { fileMethod: "paper" });
+    const s = await stepNamed(p, "Sign by hand");
+    assert.match(s.body, /all 4 signature lines are left for you to sign by hand after you print: two on the Appearance and two on the Verified Motion for Continuance\. The Order on Verified Motion for Continuance is for the judge: the Continuance instructions say it is the form the judge must sign to grant your request\./);
+    assert.ok(s.links.some(l => l.text === "Continuance instructions" || /Continuance/.test(l.text)), s.links.map(l => l.text).join(", "));
+  });
+  test("a fee waiver, filing method not chosen: one line on each form, and the Order's line is the Judicial Officer's", async () => {
+    await inject(p, "feewaiver", { fileMethod: "" });
+    const s = await stepNamed(p, "Signing");
+    assert.match(s.body, /sign both signature lines: one on the Appearance and one on the Verified Motion for Fee Waiver\./);
+    assert.match(s.body, /The Order on Fee Waiver is for the judge: its signature line is for the "Judicial Officer\."/);
+  });
+  test("an eviction: court day from Indiana Legal Help's Eviction FAQ, including that losing can mean moving out", async () => {
+    await inject(p, "appearance", { caseNumber: "02D01-2611-EV-001234" });
+    const s = await stepNamed(p, "At your court date");
+    assert.match(s.short, /possession hearing decides if the tenant has to move out, and if so, the court sets a date to be out by, typically two to three weeks away\./);
+    assert.match(s.body, /bring paper copies of any evidence or documents: 3 copies/);
+    assert.deepEqual(s.links.map(l => l.text), ["Indiana Legal Help: Eviction Frequently Asked Questions"]);
+    assert.ok(s.short.length <= 260, `${s.short.length}`);
+  });
+  test("small claims: court day from the Small Claims Manual", async () => {
+    await inject(p, "appearance", { caseNumber: "02D01-2611-SC-001234" });
+    const s = await stepNamed(p, "At your court date");
+    assert.match(s.short, /^In small claims court, the Small Claims Manual says to arrive on time, that the plaintiff presents their case first/);
+    assert.match(s.body, /if you must keep an original document, bring photocopies too/);
+    assert.ok(s.short.length <= 260, `${s.short.length}`);
+  });
+  test("edge: no court-day step for a superior court (CC) case, or for someone who started the case", async () => {
+    await inject(p, "appearance", { caseNumber: "02D01-2611-CC-001234" });
+    assert.equal(await stepNamed(p, "At your court date"), undefined);
+    await inject(p, "continuance", { caseNumber: "02D01-2611-SC-001234", role: "me" });
+    assert.equal(await stepNamed(p, "At your court date"), undefined);
+  });
+});
