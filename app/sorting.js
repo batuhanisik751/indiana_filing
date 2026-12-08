@@ -10,16 +10,16 @@
    ===================================================================== */
 const CASE_KINDS = {
   debt: { pick: "I'm being sued over a debt", blurb: "Someone says you owe them money, like for a bill or a loan.",
-    notice: "Small claims debt case: what fits", complaint: "Debt complaint: what fits" },
+    notice: "Small claims debt case: the forms to use", complaint: "Debt complaint: the forms to use" },
   // What small claims is, from the Small Claims Manual (BT136).
   smallclaims: { pick: "I'm being sued in small claims court", blurb: "The main paper you got is called a \"Notice of Claim,\" whatever the case is about. The Small Claims Manual says small claims cases ask for $10,000 or less.",
-    notice: "Small claims case: what fits", complaint: "Complaint: what fits" },
+    notice: "Small claims case: the forms to use", complaint: "Complaint: the forms to use" },
   eviction: { pick: "I got eviction papers", blurb: "A landlord filed a case to have you move out.",
-    notice: "Small claims eviction: what fits", complaint: "Eviction complaint: what fits" },
+    notice: "Small claims eviction: the forms to use", complaint: "Eviction complaint: the forms to use" },
   tort: { pick: "I'm being sued over an injury or damage", blurb: "Someone says you hurt them or damaged their property, for example in a car accident.",
-    notice: "Small claims case: what fits", complaint: "Injury or damage complaint: what fits" },
+    notice: "Small claims case: the forms to use", complaint: "Injury or damage complaint: the forms to use" },
   plenary: { pick: "I'm being sued in another kind of civil case", blurb: "For example, over a contract.",
-    notice: "Small claims case: what fits", complaint: "Civil complaint: what fits" },
+    notice: "Small claims case: the forms to use", complaint: "Civil complaint: the forms to use" },
 };
 // The kind of case chosen on the first screen (copies saved before there was a choice were eviction).
 const kindOf = t => Object.hasOwn(CASE_KINDS, t?.kind) ? CASE_KINDS[t.kind] : CASE_KINDS.eviction;
@@ -81,7 +81,7 @@ function triageResult(t) {
       ? [["continuance", "Ask the court to move my court date", "Fills the official Appearance and Verified Motion for Continuance."],
          ["appearance", "Fill out the Appearance only", "Gives the court your contact information."]]
       : [["appearance", "Fill out the Appearance", "Gives the court your contact information."],
-         ["continuance", "I can't make my court date after all", "Fills the official Appearance and Verified Motion for Continuance."]],
+         ["continuance", "I can't go to court on my court date", "Fills the official Appearance and Verified Motion for Continuance."]],
   };
   if (t.paper === "complaint") return {
     title: kindOf(t).complaint,
@@ -229,7 +229,7 @@ function renderTriage() {
   }
   const r = triageResult(triage);
   // "Found the title?" comes right after a lead, before the sources' full words, so it's on a phone's first screen (BT138).
-  const papersHtml = r.papers ? `<h2 class="sub">Found the title?</h2>
+  const papersHtml = r.papers ? `<h2 class="sub">Did you find the title?</h2>
       ${r.papers.map(([k, label]) => `<button class="pick" data-paper="${k}"><strong>${esc(label)}</strong></button>`).join("")}
       ${(r.paperHelps || []).map(([id, label, says]) => `<button class="pick" id="paper${id}" data-help="${id}" aria-expanded="false" aria-controls="help${id}"><strong>${esc(label)}</strong></button>
       <p class="help" id="help${id}" hidden>${esc(says)}</p>`).join("")}

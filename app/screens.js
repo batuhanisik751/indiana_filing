@@ -47,7 +47,7 @@ function renderPick(quiet = false) {
     </div>
     ${Object.entries(CASE_KINDS).map(([k, c]) => `<button class="pick has-ic" data-kind="${k}"><span class="pick-ic" aria-hidden="true">${icon(KIND_ICONS[k])}</span><strong>${esc(c.pick)}</strong><span>${esc(c.blurb)}</span></button>`).join("")}
     <button class="pick has-ic" id="startCase"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS.feewaiver)}</span><strong>${esc(SITUATIONS.feewaiver.pick)}</strong><span>Fills the fee waiver forms. Not for family law cases, which have their own form. The Small Claims Manual says Notice of Claim forms are available from the clerk's office without charge.</span></button>
-    <button class="pick has-ic" id="cantGo"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS.continuance)}</span><strong>I have a court date I can't make</strong><span>${esc(SITUATIONS.continuance.blurb)}</span></button>
+    <button class="pick has-ic" id="cantGo"><span class="pick-ic" aria-hidden="true">${icon(SITUATION_ICONS.continuance)}</span><strong>I can't go to court on my court date</strong><span>${esc(SITUATIONS.continuance.blurb)}</span></button>
     <button class="pick more has-ic" id="moreToggle" aria-expanded="${pickMore}" aria-controls="moreChoices"><span class="pick-ic" aria-hidden="true">${icon("dots")}</span><strong>My situation is different<span class="chev" aria-hidden="true">›</span></strong><span>Not sure which one fits? Start here. You can also pick a form directly or see other kinds of cases.</span></button>
     <div class="morebox" id="moreChoices" ${pickMore ? "" : "hidden"}>
       <h2 class="sub" id="moreTitle" tabindex="-1">Pick a form directly</h2>
@@ -125,7 +125,7 @@ const NOT_SURE = [
   ["smallclaims", "You got a \"Notice of Claim\" for another kind of case"],
   ["respond", "You got a \"Complaint\" (it may come with a \"Summons\") and need to respond to it"],
   ["appearance", "You're being sued and only want to give the court your contact information"],
-  ["continuance", "You have a court date you can't make"],
+  ["continuance", "You can't go to court on your court date"],
   ["feewaiver", "You want to start a case but can't afford the filing fee"],
 ];
 function renderNotSure() {

@@ -825,7 +825,7 @@ describe("BT139. First screen and what-fits: a court date you can't make has a c
     const card = p.locator("#cantGo");
     assert.equal(await card.isVisible(), true, "not behind My situation is different");
     assert.equal(await p.isVisible("#moreChoices"), false);
-    assert.equal(await card.locator("strong").textContent(), "I have a court date I can't make");
+    assert.equal(await card.locator("strong").textContent(), "I can't go to court on my court date"); // plainer words (BT140)
     assert.equal(await card.locator("span:not(.pick-ic)").textContent(), await p.evaluate(() => SITUATIONS.continuance.blurb));
     await card.click();
     assert.equal(await p.evaluate(() => [mode, sitKey].join()), "step,continuance");
@@ -1264,5 +1264,40 @@ describe("BT128. Each thing said once on question screens", () => {
     assert.doesNotMatch(await p.evaluate(() => readyHtml("respond")), /as true/);
     await p.evaluate(() => { mode = "summary"; render(); });
     assert.match(await p.textContent("#app"), /The checks can't see the Complaint, so check that every paragraph number of it is in one of your three lists\./);
+  });
+});
+
+describe("BT140. Small wording points on questions", () => {
+  const help = (q, id) => q.evaluate(id => { cur = visible().findIndex(s => s.id === id); mode = "step"; returnToSummary = false; render(); return document.getElementById("qhelp").textContent; }, id);
+  test("the case number says papers may label it Cause No., as the fee waiver form does", async () => {
+    for (const form of ["respond", "continuance"]) {
+      await inject(p, form);
+      assert.match(await help(p, "caseNumber"), /Copy it exactly from your papers, which may label it "Cause No\." If you don't have them, ask the clerk's office\. Look up your case at mycase\.in\.gov/, form);
+    }
+  });
+  test("related cases say what a party is, in the Small Claims Manual's words, on every form", async () => {
+    for (const form of ["respond", "appearance", "continuance", "feewaiver"]) {
+      await inject(p, form);
+      assert.match(await help(p, "related"), /with the same parties\. The Small Claims Manual calls a party any person suing or being sued\./, form);
+    }
+  });
+  test("the local rule question says what to choose if you don't know of one", async () => {
+    await inject(p, "respond");
+    assert.match(await help(p, "localRule"), /If you don't know of one, the form's first choice says that: "I am not aware of any additional information required by a local rule that I must provide\."$/);
+  });
+  test("plain words instead of \"what fits\", \"can't make ... after all\" and \"Found the title?\"", async () => {
+    await reset(p);
+    const first = await p.textContent("#app");
+    assert.match(first, /I can't go to court on my court date/);
+    assert.doesNotMatch(first, /can't make/);
+    await p.evaluate(() => { triage = { kind: "debt", paper: "notice", canGo: "yes" }; mode = "triage"; render(); });
+    let t = await p.textContent("#app");
+    assert.match(await p.textContent("h1"), /^Small claims debt case: the forms to use$/);
+    assert.match(t, /I can't go to court on my court date/);
+    assert.doesNotMatch(t, /what fits|after all/);
+    await p.evaluate(() => { triage = { kind: "debt", paper: "unsure" }; mode = "triage"; render(); });
+    t = await p.textContent("#app");
+    assert.match(t, /Did you find the title\?/);
+    assert.doesNotMatch(t, /Found the title\?/);
   });
 });

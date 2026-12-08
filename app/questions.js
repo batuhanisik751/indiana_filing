@@ -9,7 +9,8 @@
 const caseSteps = sec => [
   { id: "caseNumber", sec, type: "text", label: "Case number", upper: true,
     q: "What is your case number?",
-    help: "Indiana case numbers have four parts, like 49D01-2610-CC-001234. The first two digits are the county number. Copy it exactly from your papers. If you don't have them, you can look up your case online or ask the clerk's office.",
+    help: "Indiana case numbers have four parts, like 49D01-2610-CC-001234. The first two digits are the county number. Copy it exactly from your papers, which may label it \"Cause No.\" If you don't have them, ask the clerk's office.",
+    // "Cause No.": the fee waiver form's own label (BT140). Looking it up online is the link just after.
     link: { href: "https://mycase.in.gov/", text: "Look up your case at mycase.in.gov" } },
   // A full case number already names the county and court, so one confirmation replaces those two questions.
   // A step's derive() is its answer while it's hidden, and editVia is the question that changes it.
@@ -76,7 +77,8 @@ const youSteps = sec => [
 ];
 
 // A question's "more" is background or examples, behind a "More" button. Instructions and warnings stay in its help.
-const relatedHelp = "Indiana Legal Help's Answer instructions say related cases can be other cases with the same parties.";
+const PARTY_IS = "The Small Claims Manual calls a party any person suing or being sued."; // BT140
+const relatedHelp = `Indiana Legal Help's Answer instructions say related cases can be other cases with the same parties. ${PARTY_IS}`;
 const relatedMore = "In a debt case, this might be a case about the same debt, like a small claims case, a bankruptcy case, or a divorce case where the debt was assigned to one of the parties. In an eviction case, it might be a separate case about damages owed.";
 
 const contactSteps = (sec, relHelp = relatedHelp, relMore = relatedMore) => [
@@ -94,7 +96,7 @@ const contactSteps = (sec, relHelp = relatedHelp, relMore = relatedMore) => [
     help: "Separate them with commas." },
   { id: "localRule", sec, type: "choice", label: "Local rule information",
     q: "Does a local rule in your county require you to give any other information on this form?",
-    help: "Some counties have local rules that ask for more information on this form. The form's first choice is \"I am not aware of any additional information required by a local rule that I must provide.\"",
+    help: "Some counties have local rules that ask for more information on this form. If you don't know of one, the form's first choice says that: \"I am not aware of any additional information required by a local rule that I must provide.\"",
     options: [["none", "I'm not aware of any"], ["yes", "Yes, a local rule requires more information"]] },
   { id: "localRuleText", sec, type: "text", label: "Information required by local rule",
     showIf: a => a.localRule === "yes",
@@ -242,7 +244,7 @@ const fwYouSteps = sec => {
     { ...base.fax, showIf: contact, noWords: true },
     { id: "related", sec, type: "choice", label: "Related cases",
       q: "Are there other court cases related to this one?",
-      help: "The form asks whether there are other cases related to this case. " + relatedHelp, more: relatedMore,
+      help: relatedHelp, more: relatedMore,
       options: [["yes", "Yes"], ["no", "No"]] },
     ...[1, 2, 3].flatMap(i => [
       { id: `rel${i}Caption`, sec, type: "text", label: `Related case ${i} caption`, optional: i > 1,
@@ -370,7 +372,7 @@ const fwExpenseSteps = sec => [
 ];
 
 // Continuance packet (to ask the court to move a hearing).
-const contRelatedHelp = "Indiana Legal Help's continuance instructions say related cases can be other cases with the same parties.";
+const contRelatedHelp = `Indiana Legal Help's continuance instructions say related cases can be other cases with the same parties. ${PARTY_IS}`;
 const contRelatedMore = "For example, in an eviction case there might be a separate case about damages owed.";
 const CONT_COURT_MORE = "Indiana Legal Help's continuance instructions say court staff will complete the court information and your case number, while the top of the form says to fill out that section to match the other court forms filed in your case.";
 const contCaseSteps = sec => [

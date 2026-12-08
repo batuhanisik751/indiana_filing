@@ -213,7 +213,7 @@ describe("Fix 4: More opens on tap, or on hover on a computer, and holds backgro
   const openNow = () => more().evaluate(d => d.open);
   test("a long explanation keeps its instructions on screen, and its background is behind More", async () => {
     await inject(p, "continuance"); await jump(p, "caseNumber");
-    assert.ok((await p.textContent("#qhelp")).startsWith("Indiana case numbers have four parts, like 49D01-2610-CC-001234. The first two digits are the county number. Copy it exactly from your papers. If you don't have them, you can look up your case online or ask the clerk's office."));
+    assert.ok((await p.textContent("#qhelp")).startsWith("Indiana case numbers have four parts, like 49D01-2610-CC-001234. The first two digits are the county number. Copy it exactly from your papers, which may label it \"Cause No.\" If you don't have them, ask the clerk's office.")); // BT140
     assert.equal(await p.textContent("#qneed"), "Optional."); // said once, under the box (BT128)
     assert.doesNotMatch(await p.textContent("#qhelp"), /court staff/, "the background is only behind More");
     assert.equal(await openNow(), false);
@@ -539,7 +539,8 @@ describe("Fix 8: the case number question says where to look it up", () => {
   test("the question itself says to look it up at mycase.in.gov or ask the clerk, with a link", async () => {
     await reset(p); await pick(p, "appearance");
     assert.equal(await step(p), "caseNumber");
-    assert.match(await p.textContent("#qhelp"), /If you don't have them, you can look up your case online or ask the clerk's office\./);
+    // BT140: "look up your case online" repeated the link that follows it.
+    assert.match(await p.textContent("#qhelp"), /If you don't have them, ask the clerk's office\. Look up your case at mycase\.in\.gov/);
     assert.equal(await link().getAttribute("href"), "https://mycase.in.gov/");
     assert.equal(await link().getAttribute("target"), "_blank");
   });
