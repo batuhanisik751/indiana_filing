@@ -283,7 +283,7 @@ describe("After the download: the steps to keep or print, and who gets a copy", 
   });
   test("Send a copy names who your Certificate of Service lists, and their addresses", async () => {
     await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc1Method: "First Class U.S. mail", svc1Date: "2026-12-07" });
-    assert.equal((await nextStep("Send a copy to the other side")).short, "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802.");
+    assert.equal((await nextStep("Send a copy to the other side")).short, "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802, by First Class U.S. mail on 12/07/2026.");
   });
   test("edge: with many people it gives their names, then how many, and with none it says what it did", async () => {
     const many = { svcMore1: "yes", svcMore2: "yes", svc2Name: "Bea Long-Name Collections Agency", svc2Address: "100 Very Long Street Name, Suite 4000, Indianapolis, IN 46204", svc3Name: "Carlos Example", svc3Address: "300 Main St, Gary, IN 46402" };

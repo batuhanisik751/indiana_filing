@@ -504,7 +504,7 @@ function runChecks() {
   if (eService)
     flags.push({ level: "check", title: `Certificate of Service: ${eService.label}`, why: "You chose to file on paper at the courthouse, but you listed Indiana's E-Filing System as the way you sent a copy. Check which one you mean.", fix: eService.id });
   if (notMail)
-    flags.push({ level: "check", title: "Certificate of Service wording", why: "The Appearance's Certificate of Service is printed as \"I certify that I mailed a copy.\" You chose another way to send a copy. Read that wording before you sign.", fix: notMail.id });
+    flags.push({ level: "check", title: "Certificate of Service wording", why: "The Appearance's Certificate of Service is printed as \"I certify that I mailed a copy.\" You chose another way to send a copy. Read that wording before you sign, and if you won't mail it, ask the clerk what to do.", fix: notMail.id });
 
   // Mistakes a clerk would notice (BT94): your own name as the other side, the same person sent a copy twice, this
   // case's own number as a related case, and a court date on a Sunday or December 25, when courts are closed.

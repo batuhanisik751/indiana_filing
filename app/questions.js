@@ -143,7 +143,7 @@ const recipientCount = a => { let n = 1; while (n < MAX_RECIPIENTS && a[`svcMore
 
 // The official names for how a copy is sent, from the "Certificate of Service"
 // definition in Indiana Legal Help's form instructions.
-const SERVICE_METHODS = [["First Class U.S. mail", "First Class U.S. mail"], ["Hand Delivery", "Hand Delivery"], ["Indiana E-Filing System", "Indiana's E-Filing System"]];
+const SERVICE_METHODS = [["First Class U.S. mail", "First Class U.S. mail"], ["Hand Delivery", "Hand Delivery (paying a sheriff or private company to deliver the papers)"], ["Indiana E-Filing System", "Indiana's E-Filing System"]];
 const ANSWER_SERVICE_LINK = { href: LINKS.answerInstructions, text: "Read the full definitions (page 4 of the Answer instructions)" };
 const serviceSteps = (sec, firstHelp = "The form's Certificate of Service says you sent a copy to the attorney for the plaintiff, or to the plaintiff if they don't have an attorney. Their name and address are usually on the papers you received.", methodLink = ANSWER_SERVICE_LINK) => {
   const out = [];

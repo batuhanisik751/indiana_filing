@@ -317,7 +317,7 @@ describe("BT132. A private number the summary flags isn't copied into \"Send a c
   const sendCopy = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Send a copy to the other side").short);
   const RULE = "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists";
   test("a Social Security number in the address: the name is listed, the address isn't", async () => {
-    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802, SSN 123-45-6789" });
+    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802, SSN 123-45-6789", svc1Method: "", svc1Date: "" });
     assert.ok(await p.evaluate(() => runChecks().some(f => f.fix === "svc1Address" && /^Private information/.test(f.title))), "the summary flags it");
     assert.equal(await sendCopy(p), `${RULE} Acme Credit LLC.`);
   });
@@ -329,7 +329,7 @@ describe("BT132. A private number the summary flags isn't copied into \"Send a c
     assert.equal(await sendCopy(p), `${RULE} the person you listed.`);
   });
   test("edge: a street number, ZIP code or suite number alone is still listed", async () => {
-    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "1200 W 86th St, Suite 4000, Indianapolis, IN 46260" });
+    await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "1200 W 86th St, Suite 4000, Indianapolis, IN 46260", svc1Method: "", svc1Date: "" });
     assert.equal(await sendCopy(p), `${RULE} Acme Credit LLC, 1200 W 86th St, Suite 4000, Indianapolis, IN 46260.`);
   });
 });
@@ -470,5 +470,30 @@ describe("BT135. The fee waiver's email question says Yes means only by email", 
     assert.equal(await p.textContent("#q"), "Do you want the court to communicate with you only by email?");
     assert.deepEqual(await p.$$eval("label.choice span", s => s.map(x => x.textContent)), ["No", "Yes, only by email, and I can check my email every day"]);
     assert.match(await p.textContent("#qhelp"), /only if you want the court to communicate with you only by email and you can check your email every day\. On the form, the box says "I will accept service at the above email address\."$/);
+  });
+});
+
+describe("BT134. \"Send a copy\" says how and when, as chosen, and Hand Delivery says what it is", () => {
+  const sendCopy = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Send a copy to the other side").short);
+  const RULE = "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists";
+  test("one person: name, address, how and when", async () => {
+    await inject(p, "continuance", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc1Method: "Hand Delivery", svc1Date: "2026-12-07" });
+    assert.equal(await sendCopy(p), `${RULE} Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802, by Hand Delivery on 12/07/2026.`);
+  });
+  test("two people, each with their own way and date; how and when left out only when it doesn't fit", async () => {
+    await inject(p, "continuance", { svcMore1: "yes", svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc1Method: "First Class U.S. mail", svc1Date: "2026-12-07",
+      svc2Name: "Bea Long", svc2Address: "300 Main St, Gary, IN 46402", svc2Method: "Indiana E-Filing System", svc2Date: "2026-12-08", svcMore2: "no" });
+    const s = await sendCopy(p);
+    assert.ok(s.length <= 260, `${s.length} characters`);
+    assert.match(s, /lists Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802(, by First Class U\.S\. mail on 12\/07\/2026)? and Bea Long, 300 Main St, Gary, IN 46402(, by Indiana E-Filing System on 12\/08\/2026)?\.$/);
+  });
+  test("edge: nothing chosen yet for how or when: name and address only", async () => {
+    await inject(p, "continuance", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc1Method: "", svc1Date: "" });
+    assert.equal(await sendCopy(p), `${RULE} Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802.`);
+  });
+  test("the Hand Delivery choice says it means paying a sheriff or private company", async () => {
+    await inject(p, "continuance", {});
+    await jump(p, "svc1Method");
+    assert.ok((await p.$$eval("label.choice span", s => s.map(x => x.textContent))).includes("Hand Delivery (paying a sheriff or private company to deliver the papers)"));
   });
 });

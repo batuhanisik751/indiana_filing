@@ -447,12 +447,15 @@ function servedLine(a) {
   // A name or address the summary flags as holding a private number isn't copied here, into the steps people are told to
   // keep or print (BT132): an address is left out, and a name means only how many are listed.
   const people = Array.from({ length: recipientCount(a) }, (_, i) => i + 1).filter(i => !empty(a[`svc${i}Name`]))
-    .map(i => ({ name: a[`svc${i}Name`].trim(), address: String(a[`svc${i}Address`] || "").trim() }))
+    .map(i => ({ name: a[`svc${i}Name`].trim(), address: String(a[`svc${i}Address`] || "").trim(), method: a[`svc${i}Method`], date: a[`svc${i}Date`] }))
     .map(x => ({ ...x, address: privateKind(x.address, true) ? "" : x.address, hidden: !!privateKind(x.name) }));
   const none = `${rule}. The Certificate of Service on your form says who, how and when.`;
   if (!people.length) return none;
   const and = xs => xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join("; ")} and ${xs[xs.length - 1]}`;
-  const named = people.some(x => x.hidden) ? [] : [and(people.map(x => [x.name, x.address].filter(Boolean).join(", "))), and(people.map(x => x.name))];
+  // How and when, as chosen for each person (BT134): the certificate's "Type of Service Used" and "Date of Service".
+  const how = x => [!empty(x.method) && `by ${x.method}`, isDay(x.date) && `on ${formDate(x.date)}`].filter(Boolean).join(" ");
+  const named = people.some(x => x.hidden) ? [] : [and(people.map(x => [x.name, x.address, how(x)].filter(Boolean).join(", "))),
+    and(people.map(x => [x.name, x.address].filter(Boolean).join(", "))), and(people.map(x => x.name))];
   for (const list of [...named, people.length > 1 ? `the ${people.length} people you listed` : "the person you listed"]) {
     const line = `${rule}: the Certificate of Service on your form lists ${list}.`;
     if (line.length <= 260) return line;
