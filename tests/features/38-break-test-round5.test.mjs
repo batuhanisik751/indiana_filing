@@ -1387,3 +1387,35 @@ describe("BT129. One counter on a question: which question it is", () => {
     assert.match(await p.textContent(".barlabel"), /needed answers filled in/);
   });
 });
+
+describe("BT112 follow-up. A double tap on a slow phone, where the first tap's click takes long", () => {
+  // Each click is made to take 700 ms, as on GitHub's WebKit runner: Playwright's next tap then comes after that click is
+  // done, more than half a second after the first tap, but only 130 ms after the new question was drawn.
+  const slowPhone = async () => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
+    await q.evaluate(() => startSituation("respond"));
+    await q.evaluate(() => window.addEventListener("click", () => { const s = performance.now(); while (performance.now() - s < 700); }, true));
+    return q;
+  };
+  const tapNext = async (q, gap) => {
+    const b = await q.locator("#next").boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await q.touchscreen.tap(x, y); await q.waitForTimeout(gap); await q.touchscreen.tap(x, y); await q.waitForTimeout(1600);
+  };
+  test("two taps 130 ms apart on Continue, question after question: each moves on by one", async () => {
+    const q = await slowPhone();
+    for (let i = 0; i < 4; i++) {
+      const s = await q.evaluate(() => ({ cur, id: visible()[cur].id, type: visible()[cur].type }));
+      if (["text", "textarea", "email", "tel"].includes(s.type)) await q.fill("#ans", VALUES[s.id] ?? "x");
+      await tapNext(q, 130);
+      assert.equal(await q.evaluate(() => cur), s.cur + 1, `${s.id}: moved on by one`);
+    }
+    await q.context().close();
+  });
+  test("edge: a second tap 600 ms after the new question was drawn is a real tap, and moves on", async () => {
+    const q = await slowPhone();
+    await q.fill("#ans", VALUES.caseNumber);
+    await tapNext(q, 600);
+    assert.equal(await q.evaluate(() => cur), 2, "caseNumber, then the confirmation skipped by the second tap");
+    await q.context().close();
+  });
+});

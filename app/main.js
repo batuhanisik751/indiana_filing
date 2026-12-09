@@ -8,12 +8,15 @@
 // Each click is matched to the oldest tap near it whose click hasn't come yet, and "drawn in between" means since the
 // click of the tap before it: on a busy phone both taps can come before the first one's click, and that click was
 // taken for the second tap's, so the second click got through (GitHub's WebKit run, 2026-12-09).
+// On a slow phone the first tap's click can take long enough that the second tap comes more than half a second after
+// the first, yet only a moment after the new question was drawn, too soon to have read it. So a tap that comes within
+// half a second of the screen the tap before it drew is ignored too, as a mouse's double click is.
 let drawnAt = -1e9, screensDrawn = 0, taps = [];
 document.addEventListener("pointerdown", e => {
   if (e.pointerType !== "touch") { taps = []; return; }
   const now = performance.now();
   taps = taps.filter(t => now - t.at < 1000);
-  taps.push({ x: e.clientX, y: e.clientY, at: now, clicked: false, drawn: screensDrawn });
+  taps.push({ x: e.clientX, y: e.clientY, at: now, sinceDraw: now - drawnAt, clicked: false, drawn: screensDrawn });
 }, true);
 const nearTap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 40;
 const secondTap = e => {
@@ -23,7 +26,7 @@ const secondTap = e => {
   const t = taps[i], b = taps[i - 1];
   t.clicked = true;
   t.drawn = screensDrawn; // before this click draws anything
-  return !!(b && t.at - b.at < 500 && screensDrawn > b.drawn && nearTap(t, b));
+  return !!(b && (t.at - b.at < 500 || t.sinceDraw < 500) && screensDrawn > b.drawn && nearTap(t, b));
 };
 app.addEventListener("click", e => {
   const tapped = e.isTrusted && secondTap(e); // always, so each tap's click is matched to it
