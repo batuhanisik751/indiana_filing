@@ -564,12 +564,18 @@ async function stepsPdf(key, a) {
   doc.setCreator("Indiana Court Form Helper");
   return doc.save();
 }
+// What the steps PDF button said went wrong, for which form. Kept here so it stays when the summary is drawn again, as
+// it is when the filled form finishes: drawn only into the page, it showed and then vanished (GitHub, 2026-12-09).
+let stepsErrShown = null;
+const stepsErrHtml = () => { const m = stepsErrShown && stepsErrShown.key === sitKey ? stepsErrShown.msg : "";
+  return `<p class="err" id="stepsErr"${m ? "" : " hidden"}>${esc(m)}</p>`; };
 async function saveSteps(button) {
   if (button.disabled || repeatDownload(`steps:${sitKey}`)) return;
   button.disabled = true;
   // When the PDF can't be made, the page says so beside the button, not only to screen readers (BT150).
-  const err = document.getElementById("stepsErr");
-  if (err) { err.hidden = true; err.textContent = ""; }
+  stepsErrShown = null;
+  const err = () => document.getElementById("stepsErr");
+  if (err()) { err().hidden = true; err().textContent = ""; }
   try {
     const url = URL.createObjectURL(new Blob([await stepsPdf(sitKey, visibleAnswers())], { type: "application/pdf" }));
     const link = document.createElement("a");
@@ -581,7 +587,8 @@ async function saveSteps(button) {
   } catch (e) {
     console.error(e);
     const msg = "We couldn't make the PDF of your next steps. They're still on this page.";
-    if (err) { err.textContent = msg; err.hidden = false; }
+    stepsErrShown = { key: sitKey, msg };
+    if (err()) { err().textContent = msg; err().hidden = false; }
     announce(msg);
   } finally { button.disabled = false; }
 }
@@ -591,7 +598,7 @@ function nextStepsHtml(key, a) {
   return `
     <h2 class="sub">What to do next</h2>
     <p class="stepsave"><button class="link" id="saveSteps">Save or print these steps (PDF)</button> <small>Not a court form: don't file it.</small></p>
-    <p class="err" id="stepsErr" hidden></p>
+    ${stepsErrHtml()}
     <ol class="steps">${nextSteps(key, a).map(s => `
       <li><strong>${esc(s.title)}</strong>
         <p>${termify(cleanText(s.short || s.body), key, a)}</p>

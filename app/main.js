@@ -10,18 +10,21 @@
 // taken for the second tap's, so the second click got through (GitHub's WebKit run, 2026-12-09).
 // On a slow phone the first tap's click can take long enough that the second tap comes more than half a second after
 // the first, yet only a moment after the new question was drawn, too soon to have read it. So a tap that comes within
-// half a second of the screen the tap before it drew is ignored too, as a mouse's double click is.
+// half a second of the screen the tap before it drew is ignored too, as a mouse's double click is. Taps are kept for
+// 5 seconds, not 1: on a slow runner the first was over a second old when the second came, and was forgotten. A touch
+// that becomes a scroll is cancelled, and dropped, so it isn't taken for a tap.
 let drawnAt = -1e9, screensDrawn = 0, taps = [];
 document.addEventListener("pointerdown", e => {
   if (e.pointerType !== "touch") { taps = []; return; }
   const now = performance.now();
-  taps = taps.filter(t => now - t.at < 1000);
-  taps.push({ x: e.clientX, y: e.clientY, at: now, sinceDraw: now - drawnAt, clicked: false, drawn: screensDrawn });
+  taps = taps.filter(t => now - t.at < 5000);
+  taps.push({ id: e.pointerId, x: e.clientX, y: e.clientY, at: now, sinceDraw: now - drawnAt, clicked: false, drawn: screensDrawn });
 }, true);
+document.addEventListener("pointercancel", e => { taps = taps.filter(t => t.clicked || t.id !== e.pointerId); }, true);
 const nearTap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 40;
 const secondTap = e => {
   const now = performance.now(), c = { x: e.clientX, y: e.clientY };
-  const i = taps.findIndex(t => !t.clicked && nearTap(t, c) && now - t.at < 1000);
+  const i = taps.findIndex(t => !t.clicked && nearTap(t, c) && now - t.at < 5000);
   if (i < 0) return false;
   const t = taps[i], b = taps[i - 1];
   t.clicked = true;

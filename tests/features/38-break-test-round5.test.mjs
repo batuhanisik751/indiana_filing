@@ -1070,10 +1070,16 @@ describe("BT150. Send a copy and the steps PDF button", () => {
     await onSummary(p);
     assert.equal(await p.isVisible("#stepsErr"), false);
     await p.evaluate(() => { window._stepsPdf = stepsPdf; stepsPdf = async () => { throw new Error("offline"); }; });
-    await p.click("#saveSteps");
-    await p.waitForSelector("#stepsErr:not([hidden])");
-    assert.equal(await p.textContent("#stepsErr"), "We couldn't make the PDF of your next steps. They're still on this page.");
-    await p.evaluate(() => { stepsPdf = window._stepsPdf; });
+    try {
+      await p.click("#saveSteps");
+      await p.waitForSelector("#stepsErr:not([hidden])");
+      assert.equal(await p.textContent("#stepsErr"), "We couldn't make the PDF of your next steps. They're still on this page.");
+      // It stays when the summary is drawn again, as when the filled form finishes (it vanished on GitHub).
+      await p.evaluate(() => render());
+      assert.equal(await p.textContent("#stepsErr:not([hidden])"), "We couldn't make the PDF of your next steps. They're still on this page.");
+    } finally {
+      await p.evaluate(() => { stepsPdf = window._stepsPdf; }); // put back, so the tests after this one can make it
+    }
   });
   test("a double click on Save or print these steps, or on Download all forms, downloads one copy", async () => {
     const q = await fresh();
@@ -1391,10 +1397,10 @@ describe("BT129. One counter on a question: which question it is", () => {
 describe("BT112 follow-up. A double tap on a slow phone, where the first tap's click takes long", () => {
   // Each click is made to take 700 ms, as on GitHub's WebKit runner: Playwright's next tap then comes after that click is
   // done, more than half a second after the first tap, but only 130 ms after the new question was drawn.
-  const slowPhone = async () => {
+  const slowPhone = async (ms = 700) => {
     const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
     await q.evaluate(() => startSituation("respond"));
-    await q.evaluate(() => window.addEventListener("click", () => { const s = performance.now(); while (performance.now() - s < 700); }, true));
+    await q.evaluate(ms => window.addEventListener("click", () => { const s = performance.now(); while (performance.now() - s < ms); }, true), ms);
     return q;
   };
   const tapNext = async (q, gap) => {
@@ -1410,6 +1416,23 @@ describe("BT112 follow-up. A double tap on a slow phone, where the first tap's c
       assert.equal(await q.evaluate(() => cur), s.cur + 1, `${s.id}: moved on by one`);
     }
     await q.context().close();
+  });
+  test("slower still, 1.3 s a click: the first tap is over a second old when the second comes, and it's still ignored", async () => {
+    const q = await slowPhone(1300);
+    await q.fill("#ans", VALUES.caseNumber);
+    await tapNext(q, 130);
+    assert.equal(await q.evaluate(() => visible()[cur].id), "caseConfirm");
+    await q.context().close();
+  });
+  test("edge: a touch that became a scroll isn't taken for a tap", async () => {
+    await reset(p); await pick(p, "appearance");
+    assert.deepEqual(await p.evaluate(() => {
+      const ev = (t, x, y) => document.dispatchEvent(new PointerEvent(t, { pointerType: "touch", pointerId: 7, clientX: x, clientY: y, bubbles: true }));
+      taps = []; ev("pointerdown", 200, 600); ev("pointercancel", 200, 600);
+      const left = taps.length;
+      ev("pointerdown", 200, 600);
+      return [left, secondTap({ clientX: 200, clientY: 600 })];
+    }), [0, false]);
   });
   test("edge: a second tap 600 ms after the new question was drawn is a real tap, and moves on", async () => {
     const q = await slowPhone();
