@@ -68,6 +68,9 @@ describe("BT55. Text typed in a box on a page shown large leaves the device when
     await q.fill("#inEdit", TYPED);
     assert.match(await copy(q), /6789/, "kept while the box is open, as on the question");
     await letGo(q);
+    // Waited for, not read at once: Previous or Next first asks whether to discard the change, and on GitHub's WebKit
+    // runner the copy was read while that question was still open, before the answer let the box go.
+    await q.waitForFunction(k => !/6789|"inline"/.test(localStorage.getItem(k) || ""), SAVED, { timeout: 10000 }).catch(() => {});
     assert.doesNotMatch(await copy(q), /6789|"inline"/);
     assert.equal(JSON.parse(await copy(q)).answers.plaintiff, "Acme Credit LLC");
     await q.context().close();
