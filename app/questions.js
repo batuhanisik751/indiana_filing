@@ -17,8 +17,9 @@ const caseSteps = sec => [
   { id: "caseConfirm", sec, type: "choice", label: "County and court in your case number", optional: true,
     showIf: a => !!caseCourt(a.caseNumber),
     q: a => `Your case number says ${caseCourt(a.caseNumber).name}. Is that right?`,
-    help: "Administrative Rule 8 says the first two digits of a case number are the county's number, and the letter after them is the court: C means Circuit Court and D means Superior Court. Compare it with the top of your court papers.",
-    need: "If you choose No, or skip this, you'll be asked for the county and court.",
+    // Kept short: Continue has to fit a 375x667 phone's first screen in Firefox too, whose text runs a little wider.
+    help: "Administrative Rule 8 says a case number starts with the county's two-digit number, then a letter for the court: C is Circuit Court, D is Superior Court.",
+    need: "Choose No, or skip it, to pick county and court.",
     options: [["yes", "Yes, that's right"], ["no", "No, I'll choose them"]] },
   { id: "county", sec, type: "select", label: "County", options: COUNTIES,
     showIf: a => !caseConfirmed(a), derive: a => caseCourt(a.caseNumber).county, editVia: "caseConfirm",
