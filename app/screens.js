@@ -223,6 +223,7 @@ function renderStep() {
   const sit = SITUATIONS[sitKey];
   // Item 21: the bar fills with the needed answers filled in, the same count as the summary's. A blank, "I'm not sure"
   // or an optional question leaves it where it is, and going back doesn't empty it. Which question this is is in words.
+  // Only that counter is shown: "1 of 18 needed answers" beside the bar disagreed with it (BT129, the owner's call).
   const score = completeness(), pct = score.total ? Math.round((score.filled / score.total) * 100) : 100;
   const v = answers[step.id] ?? "";
   const limit = dateLimit(step, visibleAnswers());
@@ -272,7 +273,7 @@ function renderStep() {
   app.innerHTML = `
     <div class="stepgrid">
     <div class="qmain">
-    <div class="barrow"><div class="bar" role="progressbar" aria-label="Needed answers filled in" aria-valuenow="${pct}" aria-valuetext="${score.filled} of ${score.total} needed answers filled in" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div><span class="barcount" aria-hidden="true">${score.filled} of ${score.total} needed answers</span></div>
+    <div class="barrow"><div class="bar" role="progressbar" aria-label="Needed answers filled in" aria-valuenow="${pct}" aria-valuetext="${score.filled} of ${score.total} needed answers filled in" aria-valuemin="0" aria-valuemax="100"><span style="width:${pct}%"></span></div></div>
     ${justMarked ? `<p class="need">Marked the last question "I'm not sure." It will be flagged at the end.</p>` : ""}
     ${barGrew ? `<p class="need" id="barNote">${esc(grewNote(barGrew))}</p>` : ""}
     <div class="barlabel"><span>${esc(sit.sections[step.sec])}</span><span>Question ${cur + 1} of ${vis.length}</span></div>

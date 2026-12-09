@@ -1370,3 +1370,20 @@ describe("BT112 follow-up. Both taps of a double tap before the first one's clic
     assert.deepEqual(await run([["mouse", 0, 0], ["down", 200, 600], ["click", 200, 600], ["draw"], ["click", 0, 0]]), [false, false]);
   });
 });
+
+describe("BT129. One counter on a question: which question it is", () => {
+  test("a question says \"Question 1 of N\" and no count of needed answers is shown", async () => {
+    await reset(p); await pick(p, "appearance");
+    const n = await p.evaluate(() => visible().length);
+    assert.match(await p.textContent(".barlabel"), new RegExp(`Question 1 of ${n}$`));
+    assert.equal(await p.locator(".barcount").count(), 0);
+    assert.doesNotMatch(await p.evaluate(() => document.querySelector(".qmain").innerText), /needed answers/);
+  });
+  test("edge: the bar still fills with needed answers, and the summary still counts them", async () => {
+    await reset(p); await pick(p, "appearance");
+    await p.fill("#ans", VALUES.caseNumber); await p.click("#next");
+    assert.ok(+(await p.getAttribute(".bar[role=progressbar]", "aria-valuenow")) > 0);
+    await inject(p, "appearance");
+    assert.match(await p.textContent(".barlabel"), /needed answers filled in/);
+  });
+});

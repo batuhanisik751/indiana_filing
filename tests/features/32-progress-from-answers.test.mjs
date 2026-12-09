@@ -16,13 +16,14 @@ const bar = () => p.evaluate(() => {
 const score = () => p.evaluate(() => completeness());
 
 describe("21. The progress bar fills with needed answers", () => {
-  test("it starts empty, and says which question this is and how many needed answers are in", async () => {
+  test("it starts empty, and says which question this is (only that: BT129 dropped the needed-answers count beside it)", async () => {
     await pick(p, "appearance");
     const b = await bar(), s = await score(), n = await p.evaluate(() => visible().length);
     assert.equal(b.now, 0);
     assert.equal(b.width, "0%");
     assert.match(b.label, new RegExp(`Question 1 of ${n}$`));
-    assert.equal(b.count, `0 of ${s.total} needed answers`);
+    assert.equal(b.count, undefined);
+    assert.equal(s.filled, 0);
   });
 
   test("answering a needed question moves it by one answer's share", async () => {
@@ -102,19 +103,18 @@ describe("21. The progress bar fills with needed answers", () => {
     assert.equal(b.text, `0 of ${s.total} needed answers filled in`);
   });
 
-  test("edge: on a 320px phone, at the usual size and at 150%, the count sits beside the bar and nothing goes past the side", async () => {
+  test("edge: on a 320px phone, at the usual size and at 150%, the bar fits its row and nothing goes past the side", async () => {
     const q = await fresh({ viewport: { width: 320, height: 568 } });
     await pick(q, "appearance");
     await walk(q, "address");
     for (const big of [false, true]) {
       if (big) { await q.click("#readBtn"); for (let i = 0; i < 3; i++) await q.click("#textBigger"); await q.click("#readBtn"); } // A+ to 150%
       const m = await q.evaluate(() => {
-        const bar = document.querySelector(".bar").getBoundingClientRect(), c = document.querySelector(".barcount").getBoundingClientRect();
-        return { same: Math.abs((bar.top + bar.bottom) / 2 - (c.top + c.bottom) / 2) < 3, barWidth: bar.width, right: c.right, wide: document.documentElement.scrollWidth };
+        const bar = document.querySelector(".bar").getBoundingClientRect();
+        return { barWidth: bar.width, right: bar.right, wide: document.documentElement.scrollWidth };
       });
-      assert.equal(m.same, true, "on the bar's line");
       assert.ok(m.barWidth >= 60, `the bar is ${Math.round(m.barWidth)}px`);
-      assert.ok(m.right <= 320, `the count ends at ${Math.round(m.right)}px`);
+      assert.ok(m.right <= 320, `the bar ends at ${Math.round(m.right)}px`);
       assert.equal(m.wide, 320);
     }
   });
