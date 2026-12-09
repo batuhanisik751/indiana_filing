@@ -615,60 +615,94 @@ describe("BT75. The time asked for on the continuance is checked, as \"How this 
 });
 
 describe("BT67. A quick double tap on Continue on a touch screen doesn't skip or answer the next question", () => {
+  // Each touch press: when the page handled it, the time the browser gave it (when it was sent, in Chrome; when it was
+  // handled, in WebKit), and when the screen it landed on was drawn.
+  const watchTaps = q => q.evaluate(() => {
+    window.__downs = [];
+    addEventListener("pointerdown", e => { if (e.pointerType === "touch") __downs.push({ handled: performance.now(), stamp: e.timeStamp, drawnAt }); }, true);
+  });
+  // Two taps 130 ms apart. A busy GitHub runner can hand the page the second tap well over half a second late. Where
+  // the browser doesn't say when a tap was sent (WebKit), the page can't tell that from a second, separate tap, so a
+  // pair like that isn't judged: the caller undoes it and tries again, up to 3 times, and it's noted (BT112).
+  const doubleTap = async (q, x, y) => {
+    const from = await q.evaluate(() => __downs.length);
+    await q.touchscreen.tap(x, y); await q.waitForTimeout(130); await q.touchscreen.tap(x, y); await q.waitForTimeout(300);
+    const [a, b] = await q.evaluate(n => __downs.slice(n, n + 2), from);
+    if (!b) return { late: false, note: "only one press seen" };
+    const time = d => (d.stamp <= d.handled && d.stamp > d.handled - 5000 ? d.stamp : d.handled); // as the guard reads it
+    const gap = time(b) - time(a), sinceDraw = time(b) - b.drawnAt;
+    return { late: gap >= 500 && sinceDraw >= 500, note: `handled ${Math.round(b.handled - a.handled)} ms apart, ${Math.round(gap)} ms apart by the page's best time; the second ${Math.round(sinceDraw)} ms after the screen it landed on was drawn` };
+  };
+  // Puts the page back on a question with the answers it had, and forgets the taps, so the next pair starts clean.
+  const undo = (q, back) => q.evaluate(({ c, saved }) => {
+    const o = JSON.parse(saved);
+    for (const k of Object.keys(answers)) delete answers[k];
+    Object.assign(answers, o.answers);
+    unsure = o.unsure; cur = c; mode = "step"; returnToSummary = false; taps = []; render();
+  }, back);
+  const snapshot = q => q.evaluate(() => ({ c: cur, saved: JSON.stringify({ answers, unsure }) }));
+
   test("two taps 130 ms apart on Continue, question after question: each moves on by one, with nothing marked or chosen", async t => {
     const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
     await q.evaluate(() => startSituation("respond"));
-    // When each tap was handled and when it happened (its own timeStamp), printed at the end, pass or fail: on a busy
-    // runner the page can handle a tap well after it happened (GitHub's WebKit rerun of 7b92929).
-    await q.evaluate(() => { window.__downs = []; window.addEventListener("pointerdown", e => { if (e.pointerType === "touch") __downs.push({ handled: performance.now(), happened: e.timeStamp }); }, true); });
-    const timing = async () => {
-      const d = await q.evaluate(() => __downs.map(x => ({ ...x })));
-      const pairs = []; for (let k = 1; k < d.length; k += 2) pairs.push(`${Math.round(d[k].handled - d[k - 1].handled)}/${Math.round(d[k].happened - d[k - 1].happened)}`);
-      t.diagnostic(`BT67 timing, each double tap's gap in ms, handled/happened: ${pairs.join(" ")}`);
-    };
-    try {
+    await watchTaps(q);
     for (let i = 0; i < 12; i++) {
       const s = await q.evaluate(() => (mode === "step" ? { id: visible()[cur].id, type: visible()[cur].type, cur } : null));
       if (!s) break;
-      if (["text", "textarea", "email", "tel"].includes(s.type)) await q.fill("#ans", VALUES[s.id] ?? "x");
-      else if (s.type === "choice") await q.locator("input[name=ans]").first().check({ force: true });
-      await q.locator("#next").scrollIntoViewIfNeeded();
-      const b = await q.locator("#next").boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
-      await q.touchscreen.tap(x, y); await q.waitForTimeout(130); await q.touchscreen.tap(x, y); await q.waitForTimeout(300);
-      const now = await q.evaluate(() => ({ cur, id: mode === "step" ? visible()[cur].id : mode, marked: Object.keys(unsure).filter(k => unsure[k]) }));
-      assert.equal(now.cur, s.cur + 1, `${s.id}: moved on by one`);
-      assert.deepEqual(now.marked, [], `${s.id}: nothing marked "I'm not sure"`);
-      assert.equal(await q.evaluate(id => answers[id], now.id), undefined, `${now.id}: not answered by the second tap`);
+      const back = await snapshot(q);
+      for (let tries = 1; ; tries++) {
+        if (["text", "textarea", "email", "tel"].includes(s.type)) await q.fill("#ans", VALUES[s.id] ?? "x");
+        else if (s.type === "choice") await q.locator("input[name=ans]").first().check({ force: true });
+        await q.locator("#next").scrollIntoViewIfNeeded();
+        const b = await q.locator("#next").boundingBox();
+        const pair = await doubleTap(q, b.x + b.width / 2, b.y + b.height / 2);
+        const now = await q.evaluate(() => ({ cur, id: mode === "step" ? visible()[cur].id : mode, marked: Object.keys(unsure).filter(k => unsure[k]) }));
+        const answered = await q.evaluate(id => answers[id], now.id);
+        if ((now.cur !== s.cur + 1 || now.marked.length || answered !== undefined) && pair.late && tries < 3) {
+          t.diagnostic(`BT67: ${s.id}: the second tap came too late to tell from a separate tap (${pair.note}); undone and tried again`);
+          await undo(q, back); await q.waitForTimeout(600);
+          continue;
+        }
+        assert.equal(now.cur, s.cur + 1, `${s.id}: moved on by one (${pair.note})`);
+        assert.deepEqual(now.marked, [], `${s.id}: nothing marked "I'm not sure"`);
+        assert.equal(answered, undefined, `${now.id}: not answered by the second tap`);
+        break;
+      }
     }
-    } finally { await timing().catch(() => {}); }
     await q.context().close();
   });
   test("edge: a mouse click right after a double tap still works", async t => {
     const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
     await q.evaluate(() => startSituation("respond"));
-    // On GitHub's WebKit runner (03629e4, fafe28e) this ended on a screen with no choices, which this repo's runs
-    // can't reproduce. Each tap, click and screen drawn is noted, so a failure says where it ended and how.
+    await watchTaps(q);
+    // On GitHub's WebKit runner (03629e4, fafe28e, 7b92929) this ended on a screen with no choices. Each tap, click and
+    // screen drawn is noted, so a failure says where it ended and how.
     await q.evaluate(() => {
       const at = () => `cur ${cur} ${mode === "step" ? visible()[cur]?.id : mode}, ${screensDrawn} drawn, last at ${Math.round(drawnAt)}, ${taps.length} taps kept`;
-      window.__ev = []; window.__downs = [];
+      window.__ev = [];
       for (const type of ["pointerdown", "pointercancel", "click"]) window.addEventListener(type, e => {
-        // Handled at performance.now(); the event's own timeStamp is when it happened, which is earlier if the page was busy.
-        if (type === "pointerdown" && e.pointerType === "touch") __downs.push({ handled: performance.now(), happened: e.timeStamp, drawnAt, drawn: screensDrawn });
-        __ev.push(`${Math.round(performance.now())} ${type} ${e.pointerType ?? ""} (happened at ${Math.round(e.timeStamp)}) detail ${e.detail} at ${Math.round(e.clientX)},${Math.round(e.clientY)} on ${e.target.id || e.target.tagName}; before: ${at()}`);
+        __ev.push(`${Math.round(performance.now())} ${type} ${e.pointerType ?? ""} (stamped ${Math.round(e.timeStamp)}) detail ${e.detail} at ${Math.round(e.clientX)},${Math.round(e.clientY)} on ${e.target.id || e.target.tagName}; before: ${at()}`);
         setTimeout(() => __ev.push(`    after: ${at()}`), 0);
       }, true);
     });
-    await q.fill("#ans", VALUES.caseNumber);
-    await q.locator("#next").scrollIntoViewIfNeeded();
-    const b = await q.locator("#next").boundingBox();
-    await q.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await q.waitForTimeout(130); await q.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-    // Printed on every run, pass or fail: how far apart the page handled the two taps, and how far apart they happened.
-    const d = await q.evaluate(() => __downs.map(x => ({ ...x })));
-    if (d.length >= 2) t.diagnostic(`BT67 timing: handled ${Math.round(d[1].handled - d[0].handled)} ms apart, happened ${Math.round(d[1].happened - d[0].happened)} ms apart; second handled ${Math.round(d[1].handled - d[1].drawnAt)} ms and happened ${Math.round(d[1].happened - d[1].drawnAt)} ms after the screen it landed on was drawn`);
+    const back = await snapshot(q);
     const choice = q.locator("input[name=ans]").first();
-    if (!(await choice.waitFor({ state: "attached", timeout: 10000 }).then(() => true, () => false))) {
-      const end = await q.evaluate(() => ({ where: `${mode === "step" ? visible()[cur]?.id : mode} (question ${cur + 1})`, ev: __ev }));
-      assert.fail(`No choice on screen after the double tap: ended on ${end.where}. Button at ${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}.\n${end.ev.join("\n")}`);
+    for (let tries = 1; ; tries++) {
+      await q.fill("#ans", VALUES.caseNumber);
+      await q.locator("#next").scrollIntoViewIfNeeded();
+      const b = await q.locator("#next").boundingBox();
+      const pair = await doubleTap(q, b.x + b.width / 2, b.y + b.height / 2);
+      const ended = await q.evaluate(() => (mode === "step" ? visible()[cur].id : mode));
+      if (ended !== "caseConfirm" && pair.late && tries < 3) {
+        t.diagnostic(`BT67 edge: the second tap came too late to tell from a separate tap (${pair.note}); undone and tried again`);
+        await undo(q, back); await q.waitForTimeout(600);
+        continue;
+      }
+      if (!(await choice.waitFor({ state: "attached", timeout: 10000 }).then(() => true, () => false))) {
+        const end = await q.evaluate(() => ({ where: `${mode === "step" ? visible()[cur]?.id : mode} (question ${cur + 1})`, ev: __ev }));
+        assert.fail(`No choice on screen after the double tap: ended on ${end.where} (${pair.note}). Button at ${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}.\n${end.ev.join("\n")}`);
+      }
+      break;
     }
     await choice.check({ force: true });
     assert.equal(await q.locator("input[name=ans]").first().isChecked(), true);

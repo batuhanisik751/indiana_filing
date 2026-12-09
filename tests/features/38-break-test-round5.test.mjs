@@ -1441,4 +1441,27 @@ describe("BT112 follow-up. A double tap on a slow phone, where the first tap's c
     assert.equal(await q.evaluate(() => cur), 2, "caseNumber, then the confirmation skipped by the second tap");
     await q.context().close();
   });
+  // A probe on 2026-12-09, after GitHub's WebKit rerun of 7b92929: the page is busy for 700 ms just after the first tap's
+  // click, so the second tap, sent 130 ms after the first, is handled only once the page is free, about 0.7 s later.
+  // The guard goes by when a tap was sent. Where the browser gives a tap the time it was handled instead (WebKit), the
+  // page can't tell this from a separate tap, so the test is skipped there.
+  test("a page busy for 0.7 s after the first tap: the second tap, sent 130 ms later but handled after, is ignored", async t => {
+    const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
+    await q.evaluate(() => startSituation("respond"));
+    await q.fill("#ans", VALUES.caseNumber);
+    await q.evaluate(() => {
+      window.__waited = [];
+      addEventListener("pointerdown", e => { if (e.pointerType === "touch") __waited.push(performance.now() - e.timeStamp); }, true);
+      addEventListener("click", () => { if (!window.__busy) { window.__busy = 1; setTimeout(() => { const s = performance.now(); while (performance.now() - s < 700); }, 10); } }, true);
+    });
+    const b = await q.locator("#next").boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await q.touchscreen.tap(x, y); await q.waitForTimeout(130); await q.touchscreen.tap(x, y); await q.waitForTimeout(1200);
+    const waited = await q.evaluate(() => __waited[1]);
+    if (!(waited > 300)) {
+      t.skip(`this browser gave the second tap the time it was handled (${Math.round(waited)} ms after its own time), so the page can't know it was sent earlier`);
+      return q.context().close();
+    }
+    assert.equal(await q.evaluate(() => visible()[cur].id), "caseConfirm", `the second tap waited ${Math.round(waited)} ms, and was ignored`);
+    await q.context().close();
+  });
 });

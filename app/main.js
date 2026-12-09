@@ -13,12 +13,15 @@
 // half a second of the screen the tap before it drew is ignored too, as a mouse's double click is. Taps are kept for
 // 5 seconds, not 1: on a slow runner the first was over a second old when the second came, and was forgotten. A touch
 // that becomes a scroll is cancelled, and dropped, so it isn't taken for a tap.
+// Times are when each tap was sent, where the browser says: a page busy for a moment handles both taps of a double tap
+// only once it's free, well over half a second apart, though they were sent 130 ms apart. Chrome gives a tap the time
+// it was sent; Safari gives it the time the page handled it, so there the rules above are all there is (BT112).
 let drawnAt = -1e9, screensDrawn = 0, taps = [];
 document.addEventListener("pointerdown", e => {
   if (e.pointerType !== "touch") { taps = []; return; }
-  const now = performance.now();
+  const now = performance.now(), sent = e.timeStamp <= now && e.timeStamp > now - 5000 ? e.timeStamp : now;
   taps = taps.filter(t => now - t.at < 5000);
-  taps.push({ id: e.pointerId, x: e.clientX, y: e.clientY, at: now, sinceDraw: now - drawnAt, clicked: false, drawn: screensDrawn });
+  taps.push({ id: e.pointerId, x: e.clientX, y: e.clientY, at: now, sent, sinceDraw: sent - drawnAt, clicked: false, drawn: screensDrawn });
 }, true);
 document.addEventListener("pointercancel", e => { taps = taps.filter(t => t.clicked || t.id !== e.pointerId); }, true);
 const nearTap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 40;
@@ -29,7 +32,7 @@ const secondTap = e => {
   const t = taps[i], b = taps[i - 1];
   t.clicked = true;
   t.drawn = screensDrawn; // before this click draws anything
-  return !!(b && (t.at - b.at < 500 || t.sinceDraw < 500) && screensDrawn > b.drawn && nearTap(t, b));
+  return !!(b && (t.sent - b.sent < 500 || t.sinceDraw < 500) && screensDrawn > b.drawn && nearTap(t, b));
 };
 app.addEventListener("click", e => {
   const tapped = e.isTrusted && secondTap(e); // always, so each tap's click is matched to it
