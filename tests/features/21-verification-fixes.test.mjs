@@ -368,7 +368,9 @@ describe("VF9: form card headings read with a pause before the form number", () 
       const heads = await p.$$eval(".formcard h3", hs => hs.filter(h => h.querySelector("small")).map(h => h.textContent));
       assert.ok(heads.length > 0, form);
       for (const h of heads) assert.match(h, /[a-z)], Form CCA-GF-\d{4}-\d{4}$/, h);
-      assert.equal(await p.$eval(".formcard h3 small", s => getComputedStyle(s).display), "block");
+      // Found and read in one step: the summary is drawn again when the filled form finishes, and an element found
+      // before that and read after has no style ("" on GitHub's WebKit run of fafe28e).
+      assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector(".formcard h3 small")).display), "block");
     }
     await p.context().close();
   });
