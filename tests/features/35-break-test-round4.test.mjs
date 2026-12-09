@@ -615,9 +615,18 @@ describe("BT75. The time asked for on the continuance is checked, as \"How this 
 });
 
 describe("BT67. A quick double tap on Continue on a touch screen doesn't skip or answer the next question", () => {
-  test("two taps 130 ms apart on Continue, question after question: each moves on by one, with nothing marked or chosen", async () => {
+  test("two taps 130 ms apart on Continue, question after question: each moves on by one, with nothing marked or chosen", async t => {
     const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
     await q.evaluate(() => startSituation("respond"));
+    // When each tap was handled and when it happened (its own timeStamp), printed at the end, pass or fail: on a busy
+    // runner the page can handle a tap well after it happened (GitHub's WebKit rerun of 7b92929).
+    await q.evaluate(() => { window.__downs = []; window.addEventListener("pointerdown", e => { if (e.pointerType === "touch") __downs.push({ handled: performance.now(), happened: e.timeStamp }); }, true); });
+    const timing = async () => {
+      const d = await q.evaluate(() => __downs.map(x => ({ ...x })));
+      const pairs = []; for (let k = 1; k < d.length; k += 2) pairs.push(`${Math.round(d[k].handled - d[k - 1].handled)}/${Math.round(d[k].happened - d[k - 1].happened)}`);
+      t.diagnostic(`BT67 timing, each double tap's gap in ms, handled/happened: ${pairs.join(" ")}`);
+    };
+    try {
     for (let i = 0; i < 12; i++) {
       const s = await q.evaluate(() => (mode === "step" ? { id: visible()[cur].id, type: visible()[cur].type, cur } : null));
       if (!s) break;
@@ -631,18 +640,21 @@ describe("BT67. A quick double tap on Continue on a touch screen doesn't skip or
       assert.deepEqual(now.marked, [], `${s.id}: nothing marked "I'm not sure"`);
       assert.equal(await q.evaluate(id => answers[id], now.id), undefined, `${now.id}: not answered by the second tap`);
     }
+    } finally { await timing().catch(() => {}); }
     await q.context().close();
   });
-  test("edge: a mouse click right after a double tap still works", async () => {
+  test("edge: a mouse click right after a double tap still works", async t => {
     const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
     await q.evaluate(() => startSituation("respond"));
     // On GitHub's WebKit runner (03629e4, fafe28e) this ended on a screen with no choices, which this repo's runs
     // can't reproduce. Each tap, click and screen drawn is noted, so a failure says where it ended and how.
     await q.evaluate(() => {
       const at = () => `cur ${cur} ${mode === "step" ? visible()[cur]?.id : mode}, ${screensDrawn} drawn, last at ${Math.round(drawnAt)}, ${taps.length} taps kept`;
-      window.__ev = [];
+      window.__ev = []; window.__downs = [];
       for (const type of ["pointerdown", "pointercancel", "click"]) window.addEventListener(type, e => {
-        __ev.push(`${Math.round(performance.now())} ${type} ${e.pointerType ?? ""} detail ${e.detail} at ${Math.round(e.clientX)},${Math.round(e.clientY)} on ${e.target.id || e.target.tagName}; before: ${at()}`);
+        // Handled at performance.now(); the event's own timeStamp is when it happened, which is earlier if the page was busy.
+        if (type === "pointerdown" && e.pointerType === "touch") __downs.push({ handled: performance.now(), happened: e.timeStamp, drawnAt, drawn: screensDrawn });
+        __ev.push(`${Math.round(performance.now())} ${type} ${e.pointerType ?? ""} (happened at ${Math.round(e.timeStamp)}) detail ${e.detail} at ${Math.round(e.clientX)},${Math.round(e.clientY)} on ${e.target.id || e.target.tagName}; before: ${at()}`);
         setTimeout(() => __ev.push(`    after: ${at()}`), 0);
       }, true);
     });
@@ -650,6 +662,9 @@ describe("BT67. A quick double tap on Continue on a touch screen doesn't skip or
     await q.locator("#next").scrollIntoViewIfNeeded();
     const b = await q.locator("#next").boundingBox();
     await q.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await q.waitForTimeout(130); await q.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    // Printed on every run, pass or fail: how far apart the page handled the two taps, and how far apart they happened.
+    const d = await q.evaluate(() => __downs.map(x => ({ ...x })));
+    if (d.length >= 2) t.diagnostic(`BT67 timing: handled ${Math.round(d[1].handled - d[0].handled)} ms apart, happened ${Math.round(d[1].happened - d[0].happened)} ms apart; second handled ${Math.round(d[1].handled - d[1].drawnAt)} ms and happened ${Math.round(d[1].happened - d[1].drawnAt)} ms after the screen it landed on was drawn`);
     const choice = q.locator("input[name=ans]").first();
     if (!(await choice.waitFor({ state: "attached", timeout: 10000 }).then(() => true, () => false))) {
       const end = await q.evaluate(() => ({ where: `${mode === "step" ? visible()[cur]?.id : mode} (question ${cur + 1})`, ev: __ev }));
