@@ -199,7 +199,7 @@ describe("Signing under oath, said where the signing date is asked", () => {
 describe("Sending a copy: two sources that describe mail differently, said plainly", () => {
   test("it says the instructions describe certified mail under First Class mail, quotes the Service FAQ, and gives its first step", async () => {
     await inject(p, "respond");
-    const s = await nextStep("Send a copy to the other side");
+    const s = await nextStep("Send a copy to the other party");
     assert.match(s.body, /They list three ways: First Class U\.S\. mail, Hand Delivery \(paying a sheriff or private company to deliver them\), and Indiana's E-Filing System, but under First Class U\.S\. mail they describe certified mail: paying to have the clerk send the forms by certified mail\./);
     assert.match(s.body, /Indiana Legal Help's Service FAQ lists these as two different ways: mail, "placing them in an envelope, with enough stamps," and certified mail sent by the clerk, along with sheriff service and a private process server\. Its first step is to call the clerk or court where you are filing and ask what your service options are and what each one costs\./);
   });
@@ -284,16 +284,16 @@ describe("After the download: the steps to keep or print, and who gets a copy", 
   });
   test("Send a copy names who your Certificate of Service lists, and their addresses", async () => {
     await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc1Method: "First Class U.S. mail", svc1Date: "2026-12-07" });
-    assert.equal((await nextStep("Send a copy to the other side")).short, "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802, by First Class U.S. mail on 12/07/2026.");
+    assert.equal((await nextStep("Send a copy to the other party")).short, "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists Acme Credit LLC, 2 Oak St, Fort Wayne, IN 46802, by First Class U.S. mail on 12/07/2026.");
   });
   test("edge: with many people it gives their names, then how many, and with none it says what it did", async () => {
     const many = { svcMore1: "yes", svcMore2: "yes", svc2Name: "Bea Long-Name Collections Agency", svc2Address: "100 Very Long Street Name, Suite 4000, Indianapolis, IN 46204", svc3Name: "Carlos Example", svc3Address: "300 Main St, Gary, IN 46402" };
     await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", ...many });
-    const s = (await nextStep("Send a copy to the other side")).short;
+    const s = (await nextStep("Send a copy to the other party")).short;
     assert.ok(s.length <= 260, `${s.length} characters`);
     assert.match(s, /lists (Acme Credit LLC; Bea Long-Name Collections Agency and Carlos Example|the 3 people you listed)\.$/);
     await inject(p, "respond", { svc1Name: "", svc1Address: "" });
-    assert.match((await nextStep("Send a copy to the other side")).short, /The Certificate of Service on your form says who, how and when\.$/);
+    assert.match((await nextStep("Send a copy to the other party")).short, /The Certificate of Service on your form says who, how and when\.$/);
   });
 });
 

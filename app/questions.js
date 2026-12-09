@@ -60,11 +60,11 @@ const youSteps = sec => [
   { id: "address", sec, type: "textarea", short: true, label: "Mailing address",
     showIf: a => a.acp !== "yes",
     q: "What is your mailing address?",
-    help: "Include your street, apartment number, city, state and ZIP code. The form gives this to the court and the other side as a way to contact you. You'll choose later where you want to receive court papers." },
+    help: "Include your street, apartment number, city, state and ZIP code. The form gives this to the court and the other party as a way to contact you. You'll choose later where you want to receive court papers." },
   { id: "acpAddress", sec, type: "textarea", short: true, label: "Substitute address",
     showIf: a => a.acp === "yes",
     q: "What is your Address Confidentiality Program substitute address?",
-    help: "Don't enter your home address. This address goes on the form and is shared with the court and the other side. The Attorney General's office says to email confidential@atg.in.gov to learn more about the program.",
+    help: "Don't enter your home address. This address goes on the form and is shared with the court and the other party. The Attorney General's office says to email confidential@atg.in.gov to learn more about the program.",
     link: { href: LINKS.acp, text: "About the Address Confidentiality Program" } },
   { id: "email", sec, type: "email", label: "Email",
     q: "What is your email address?",
@@ -384,7 +384,7 @@ const contCaseSteps = sec => [
   { id: "role", sec, type: "choice", label: "Who started the case",
     q: "Who started this case?",
     help: "The top of the form names both sides of the case. The tool puts the names in the right places based on your answer.",
-    options: [["other", "The other side started it"], ["me", "I started it"]] },
+    options: [["other", "The other party started it"], ["me", "I started it"]] },
   { id: "otherParty", sec, type: "text", label: "Other party's name",
     q: "What is the other party's name?",
     help: "The form asks for the first and last name of the other party involved in this case. If it's a company, copy its name exactly as it appears on your papers." },
@@ -394,8 +394,8 @@ const contCaseSteps = sec => [
 ];
 
 const contRequestSteps = sec => [
-  { id: "hearingDate", sec, type: "date", label: "Hearing date",
-    q: "When is your court hearing scheduled?",
+  { id: "hearingDate", sec, type: "date", label: "Court date",
+    q: "When is your court date?",
     help: "The form asks for the date the court has scheduled your hearing for, including the month, day and year." },
   { id: "reason", sec, type: "textarea", label: "Why you need to change the date",
     q: "Why do you need to change the date of the hearing?",

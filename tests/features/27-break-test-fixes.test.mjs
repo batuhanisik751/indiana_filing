@@ -162,7 +162,7 @@ describe("BT3: the ready lists include what each form goes on to ask", () => {
     // confirmation, a choice between options, signing) need nothing ready.
     const COVER = { caseNumber: /case number/, county: /county/, courtType: /court/, plaintiff: /plaintiff/i, name: /./, address: /mailing address/, email: /email/, phone: /phone/,
       admitted: /Complaint/, denied: /Complaint/, notEnough: /Complaint/, defenses: /defenses/, svc1Name: /name and address/, svc1Address: /name and address/, relatedNumbers: /related cases/,
-      hearingDate: /hearing date/, reason: /reason/, timeNeeded: /days or weeks/, spokeDate: /talked to the other party/, otherAgreed: /whether they agreed/, otherParty: /other party/,
+      hearingDate: /court date/, reason: /reason/, timeNeeded: /days or weeks/, spokeDate: /talked to the other party/, otherAgreed: /whether they agreed/, otherParty: /other party/,
       otherPartyAddress: /other party/, otherPerson: /other person/, adults: /people you live with/, children: /people you live with/, supported: /which of them you support/,
       hourlyRate: /monthly income/, monthlyHours: /monthly income/, bank: /in the bank/, housing: /monthly expenses/ };
     const missing = [];

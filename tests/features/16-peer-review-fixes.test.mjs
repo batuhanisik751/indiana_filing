@@ -351,7 +351,7 @@ describe("Fix 6: it says up front how many questions a form has and what to have
   test("the first screen gives the range of questions and says to have any court papers with you", async () => {
     await reset(p);
     const [lo, hi] = await p.evaluate(() => [Math.min(...Object.keys(SITUATIONS).map(questionMin)), Math.max(...Object.keys(SITUATIONS).map(questionCount))]);
-    assert.equal(await p.textContent(".hero p.takes"), `Each form is ${lo} to ${hi} questions. Have any court papers you got with you: the court, the case number and the other side's name are on them.`);
+    assert.equal(await p.textContent(".hero p.takes"), `Each form is ${lo} to ${hi} questions. Have any court papers you got with you: the court, the case number and the other party's name are on them.`);
   });
   test("each form's card says about how many questions it has and what to have with you", async () => {
     await reset(p); await p.click("#moreToggle");

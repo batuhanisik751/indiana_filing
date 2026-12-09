@@ -52,7 +52,7 @@ const SITUATIONS = {
   },
   appearance: {
     pick: "I'm being sued and want to tell the court I'm representing myself",
-    blurb: "Fills the official Appearance form, which gives the court and the other side your contact information.",
+    blurb: "Fills the official Appearance form, which gives the court and the other party your contact information.",
     title: "Appearance",
     bring: "Have the court papers you received.",
     ready: READY_ANSWER_CASE, // this Appearance is the one in the Answer packet, so its instructions are the Answer's
@@ -85,12 +85,12 @@ const SITUATIONS = {
     reminders: [],
   },
   continuance: {
-    pick: "I need to ask the court to move my hearing date",
+    pick: "I need to ask the court to move my court date",
     blurb: "Fills the official Appearance and Verified Motion for Continuance, plus the Order the judge signs if the request is granted.",
     title: "Continuance",
-    bring: "Have the papers with your hearing date and case number.",
+    bring: "Have the papers with your court date and case number.",
     ready: [
-      ["Your court papers, with the hearing date, the case number, and the county and court", "Item 2 of the Verified Motion for Continuance asks when your hearing is scheduled, and the top of the form asks to match the other court forms in your case.", READY_SRC.contMotion(2)],
+      ["Your court papers, with the court date, the case number, and the county and court", "Item 2 of the Verified Motion for Continuance asks when your hearing is scheduled, and the top of the form asks to match the other court forms in your case.", READY_SRC.contMotion(2)],
       ["Your reason for asking for a new date", "The instructions say you need a good reason and need to show it with proof, like a written statement, which the form gives you a place for. The court decides.", READY_SRC.cont(3)],
       ["How many days or weeks you need before a new court date", "Item 4 of the Verified Motion for Continuance asks for the number of days or weeks, not a specific date.", READY_SRC.contMotion(4)],
       ["When you talked to the other party about asking for a new date, and whether they agreed", "Item 6 of the Verified Motion for Continuance asks the date you spoke to them about it, and whether they agreed to your request. It has no choice for not having spoken to them.", READY_SRC.contMotion(6)],

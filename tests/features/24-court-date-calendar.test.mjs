@@ -50,7 +50,7 @@ describe("Court date: days to go and a calendar file", () => {
   test("continuance: the hearing date gets the same, and the file is for it", async () => {
     const day = await dayAhead(21);
     await inject(p, "continuance", { hearingDate: day });
-    assert.match((await line())[0], /^Your hearing is still set for \d\d\/\d\d\/\d{4}, 21 days from today\. /);
+    assert.match((await line())[0], /^Your court date is still set for \d\d\/\d\d\/\d{4}, 21 days from today\. /);
     const { text } = await download();
     assert.match(text, new RegExp(`DTSTART;VALUE=DATE:${day.replace(/-/g, "")}`));
   });

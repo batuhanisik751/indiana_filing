@@ -47,7 +47,7 @@ const hasPassed = v => isDay(v) && v < todayDay();
 const FAR_HEARING_DAYS = 365;
 const dateLimit = (step, a) => {
   if (step.type !== "date") return null;
-  const [id, name] = isDay(a.hearingDate) ? ["hearingDate", "hearing date"] : ["courtDate", "court date"];
+  const [id, name] = isDay(a.hearingDate) ? ["hearingDate", "court date"] : ["courtDate", "court date"];
   return step.id !== id && isDay(a[id]) && !hasPassed(a[id]) ? { date: a[id], name } : null; // a past one has its own flag
 };
 const pastLimit = (v, limit) => !!limit && isDay(v) && v > limit.date;

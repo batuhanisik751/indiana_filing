@@ -315,7 +315,7 @@ describe("BT145. A salary's monthly wages print without the hours; only the per-
 });
 
 describe("BT132. A private number the summary flags isn't copied into \"Send a copy\" (or the steps PDF made from it)", () => {
-  const sendCopy = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Send a copy to the other side").short);
+  const sendCopy = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Send a copy to the other party").short);
   const RULE = "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists";
   test("a Social Security number in the address: the name is listed, the address isn't", async () => {
     await inject(p, "respond", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802, SSN 123-45-6789", svc1Method: "", svc1Date: "" });
@@ -351,9 +351,9 @@ describe("BT133. The steps PDF, made to keep, gives court dates without \"tomorr
     await inject(p, "continuance", { hearingDate: day });
     const date = await p.evaluate(d => formDate(d), day);
     const text = await stepsPdfText(p);
-    assert.match(text, new RegExp(`Your hearing is still set for ${date.replace(/\//g, "\\/")} ?\\.`));
+    assert.match(text, new RegExp(`Your court date is still set for ${date.replace(/\//g, "\\/")} ?\\.`));
     assert.doesNotMatch(text, /tomorrow|days from today|, today/);
-    assert.match(await onPage(p), new RegExp(`Your hearing is still set for ${date.replace(/\//g, "\\/")}, tomorrow\\.`));
+    assert.match(await onPage(p), new RegExp(`Your court date is still set for ${date.replace(/\//g, "\\/")}, tomorrow\\.`));
   });
   test("a debt case with a court date 9 days away: the PDF gives the date alone", async () => {
     const day = await ahead(p, 9);
@@ -475,7 +475,7 @@ describe("BT135. The fee waiver's email question says Yes means only by email", 
 });
 
 describe("BT134. \"Send a copy\" says how and when, as chosen, and Hand Delivery says what it is", () => {
-  const sendCopy = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Send a copy to the other side").short);
+  const sendCopy = q => q.evaluate(() => nextSteps(sitKey, visibleAnswers()).find(x => x.title === "Send a copy to the other party").short);
   const RULE = "Indiana Legal Help says you must give a copy of every form you file to everyone else in the case: the Certificate of Service on your form lists";
   test("one person: name, address, how and when", async () => {
     await inject(p, "continuance", { svc1Name: "Acme Credit LLC", svc1Address: "2 Oak St, Fort Wayne, IN 46802", svc1Method: "Hand Delivery", svc1Date: "2026-12-07" });
@@ -1219,7 +1219,7 @@ describe("BT129. Names and small wording that match", () => {
   });
   test("the fee waiver's serving step says the case's forms are served, and what service is", async () => {
     await inject(p, "feewaiver");
-    const t = await short(p, "feewaiver", "Serving the other side");
+    const t = await short(p, "feewaiver", "Serving the other party");
     assert.match(t, /^The fee waiver forms say there is no other party to serve\. For the forms that start your case, Indiana Legal Help says it's important that both sides receive official forms, called service of process,/);
   });
   test("the footer doesn't say the tool never suggests what to write, and the first screen links straight to the forms", async () => {

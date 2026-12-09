@@ -195,10 +195,11 @@ const CHECKS_HOW = [
   { title: "Addresses", forms: ["respond", "appearance", "continuance", "feewaiver"],
     says: `Whether an address may be missing its house or box number, unit number, city, state or ZIP code, and whether the ZIP code fits the state. It can't know every address. ${OWN_CHECK}` },
   { title: "Dates", forms: ["respond", "appearance", "continuance", "feewaiver"],
-    // Only the dates each form asks for: the continuance's court date is its hearing date, and only it has a conversation date.
+    // Only the dates each form asks for: only the continuance has a conversation date. Its hearing date is called the
+    // court date, as everywhere in the tool's own words (BT129).
     says: key => {
       if (key === "feewaiver") return `A date that doesn't look right, and a signing date more than 180 days off, which may be a mistyped year. ${OWN_CHECK}`;
-      const court = key === "continuance" ? "hearing date" : "court date", others = key === "continuance" ? "signing, service or conversation date" : "signing or service date";
+      const court = "court date", others = key === "continuance" ? "signing, service or conversation date" : "signing or service date";
       return `A date that doesn't look right; a year that looks mistyped (a ${others} more than 180 days off, or a ${court} more than a year off); a ${court} that has passed${key === "continuance" ? "; a conversation date in the future" : ""}; and a ${others} after the ${court}. ${OWN_CHECK}`;
     } },
   { title: "Words that would print", forms: ["respond", "appearance", "continuance", "feewaiver"],
@@ -521,7 +522,7 @@ function runChecks() {
   // case's own number as a related case, and a court date on a Sunday or December 25, when courts are closed.
   const sameName = (x, y) => !empty(x) && !empty(y) && String(x).trim().toLowerCase().replace(/\s+/g, " ") === String(y).trim().toLowerCase().replace(/\s+/g, " ");
   for (const id of ["plaintiff", "otherParty", "otherPerson"]) if (has(id) && sameName(a[id], a.name))
-    flags.push({ level: "check", title: vis.find(s => s.id === id).label, fix: id, why: "This is your own name. It should be the other side in the case: the person or company on the other side of the \"v.\" on your papers." });
+    flags.push({ level: "check", title: vis.find(s => s.id === id).label, fix: id, why: "This is your own name. It should be the other party in the case: the person or company on the other side of the \"v.\" on your papers." });
   const sent = vis.filter(s => /^svc\dName$/.test(s.id) && !empty(a[s.id]));
   sent.forEach((s, i) => {
     if (sameName(a[s.id], a.name)) flags.push({ level: "check", title: `Certificate of Service: ${s.label}`, fix: s.id, why: "This is your own name. The Certificate of Service lists the people you send a copy to." });

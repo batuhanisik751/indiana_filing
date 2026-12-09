@@ -29,7 +29,7 @@ describe("Next steps", () => {
   });
   test("it shows how to send a copy to the other side", async () => {
     await inject(p, "respond");
-    assert.match((await stepNamed("Send a copy to the other side")).line, /Indiana Legal Help says you must give a copy of every form you file to everyone else in the case/);
+    assert.match((await stepNamed("Send a copy to the other party")).line, /Indiana Legal Help says you must give a copy of every form you file to everyone else in the case/);
   });
   test("it shows the hearing date entered, and that only a judge's order can change it", async () => {
     await inject(p, "respond");
@@ -79,7 +79,7 @@ describe("Next steps", () => {
   test("edge: the continuance shows its hearing date, and the fee waiver its fees", async () => {
     await inject(p, "continuance");
     const date = await p.evaluate(() => formDate(answers.hearingDate));
-    assert.match((await stepNamed("Your court date stays the same until the judge signs an order")).line, new RegExp(`Your hearing is still set for ${date.replace(/\//g, "\\/")}, \\d+ days from today\\.`));
+    assert.match((await stepNamed("Your court date stays the same until the judge signs an order")).line, new RegExp(`Your court date is still set for ${date.replace(/\//g, "\\/")}, \\d+ days from today\\.`));
     await inject(p, "feewaiver", { housing: "500" });
     assert.match((await stepNamed("File these with the forms that start your case")).line, /\$157, or \$185 with sheriff service/);
   });

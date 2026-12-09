@@ -22,8 +22,8 @@ function contCaptionFields(a) {
       a.courtType === "other" ? "courtTypeOther" : "courtType", courtTypeOps(ct, CONT_COURT_RULES)),
     f(FORM.caption, "Case number", a.caseNumber, "caseNumber", [{ t: "text", name: "Case Number", value: a.caseNumber }]),
     f(FORM.caption, "In re the matter of (who started the case)", first, !a.role ? "role" : a.role === "me" ? "name" : "otherParty", [{ t: "text", name: "Petitioner", value: first, growUp: true }]),
-    f(FORM.caption, "v. (the other side)", second, !a.role ? "role" : a.role === "me" ? "otherParty" : "name", [{ t: "text", name: "Respondent", value: second, growUp: "vLine" }]),
-    f(FORM.caption, "Who started the case", a.role === "me" ? "I did" : a.role === "other" ? "The other side" : "", "role"),
+    f(FORM.caption, "v. (the other party)", second, !a.role ? "role" : a.role === "me" ? "otherParty" : "name", [{ t: "text", name: "Respondent", value: second, growUp: "vLine" }]),
+    f(FORM.caption, "Who started the case", a.role === "me" ? "I did" : a.role === "other" ? "The other party" : "", "role"),
   ];
 }
 

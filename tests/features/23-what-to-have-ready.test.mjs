@@ -33,7 +33,7 @@ describe("What to have ready", () => {
     const said = {};
     for (const form of Object.keys(FORMS)) { await reset(p); await pick(p, form); said[form] = (await items()).map(i => i.what).join(" | "); }
     assert.match(said.respond, /^The Complaint you received/);
-    assert.match(said.continuance, /hearing date/); assert.match(said.continuance, /reason for asking/);
+    assert.match(said.continuance, /court date/); assert.match(said.continuance, /reason for asking/);
     assert.match(said.feewaiver, /in the bank/); assert.match(said.feewaiver, /monthly income/); assert.match(said.feewaiver, /monthly expenses/);
     assert.doesNotMatch(said.appearance, /Complaint you received/, "the Appearance alone doesn't answer the Complaint");
     for (const form of ["respond", "appearance", "continuance"]) assert.match(said[form], /related cases/);

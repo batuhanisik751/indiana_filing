@@ -152,7 +152,7 @@ describe("TG4: dates on the day itself", () => {
     for (const id of ["signDate", "svc1Date"]) {
       assert.notEqual(await tryDate(p, id, hearing), id, `${id} on the hearing day`);
       assert.equal(await tryDate(p, id, after), id, `${id} the day after`);
-      assert.match(await p.textContent("#err"), /This is after your hearing date/);
+      assert.match(await p.textContent("#err"), /This is after your court date/);
     }
     await p.context().close();
   });
@@ -170,7 +170,7 @@ describe("TG4: dates on the day itself", () => {
     const p = await fresh();
     await inject(p, "continuance", { hearingDate: await dayFrom(p, 0) });
     assert.ok(!(await flagsFor(p, "hearingDate")).some(f => /has already passed/.test(f)));
-    assert.match(await p.textContent("ol.steps"), /Your hearing is still set for /);
+    assert.match(await p.textContent("ol.steps"), /Your court date is still set for /);
     await p.context().close();
   });
 });

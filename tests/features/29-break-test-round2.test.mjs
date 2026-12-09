@@ -192,9 +192,10 @@ describe("BT29: \"How this tool checks your answers\" says only what the checks 
   test("Dates names only the dates the form asks for", async () => {
     for (const form of FORMS) {
       await inject(p, form);
-      const has = await p.evaluate(f => { const ids = SITUATIONS[f].steps().map(s => s.id); return { conversation: ids.includes("spokeDate"), "hearing date": ids.includes("hearingDate"), "court date": ids.includes("courtDate"), service: ids.some(id => /^svc\dDate$/.test(id)) }; }, form);
+      const has = await p.evaluate(f => { const ids = SITUATIONS[f].steps().map(s => s.id); return { conversation: ids.includes("spokeDate"), "court date": ids.includes("courtDate") || ids.includes("hearingDate"), service: ids.some(id => /^svc\dDate$/.test(id)) }; }, form);
       const says = await line("Dates");
       for (const [words, asked] of Object.entries(has)) assert.equal(says.includes(words), asked, `${form}: ${words}`);
+      assert.doesNotMatch(says, /hearing date/, `${form}: the continuance's hearing date is called the court date too (BT129)`);
     }
   });
   test("a conversation date in the future is in the continuance's Dates, and it is flagged", async () => {
