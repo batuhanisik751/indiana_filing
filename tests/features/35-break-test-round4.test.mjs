@@ -66,12 +66,14 @@ describe("BT55. Text typed in a box on a page shown large leaves the device when
     await openPage(q, 1);
     await tap(q, "plaintiff");
     await q.fill("#inEdit", TYPED);
-    assert.match(await copy(q), /6789/, "kept while the box is open, as on the question");
+    // The typed number with its dashes: the copy's savedAt is a time in milliseconds, and for about 17 minutes at a
+    // time it holds "6789" too (GitHub's run of 29fe9b4 saved at 1796789324874).
+    assert.match(await copy(q), /123-45-6789/, "kept while the box is open, as on the question");
     await letGo(q);
     // Waited for, not read at once: Previous or Next first asks whether to discard the change, and on GitHub's WebKit
     // runner the copy was read while that question was still open, before the answer let the box go.
-    await q.waitForFunction(k => !/6789|"inline"/.test(localStorage.getItem(k) || ""), SAVED, { timeout: 10000 }).catch(() => {});
-    assert.doesNotMatch(await copy(q), /6789|"inline"/);
+    await q.waitForFunction(k => !/123-45-6789|"inline"/.test(localStorage.getItem(k) || ""), SAVED, { timeout: 10000 }).catch(() => {});
+    assert.doesNotMatch(await copy(q), /123-45-6789|"inline"/);
     assert.equal(JSON.parse(await copy(q)).answers.plaintiff, "Acme Credit LLC");
     await q.context().close();
   });
