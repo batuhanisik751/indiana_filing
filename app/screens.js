@@ -331,7 +331,9 @@ function renderStep() {
   const el = app.querySelector("input[name=ans]:checked") || app.querySelector("#ans, input[name=ans]");
   let placed = 0;
   if (el) {
-    placed = look.size || shortWide?.matches ? Math.max(0, app.getBoundingClientRect().top + window.scrollY - 8) : 0;
+    // Rounded up to a whole pixel: Safari scrolls only by whole pixels, and with bigger text the header's em margin isn't
+    // one, so the question landed half a pixel lower than in other browsers.
+    placed = look.size || shortWide?.matches ? Math.max(0, Math.ceil(app.getBoundingClientRect().top + window.scrollY - 8)) : 0;
     el.focus({ preventScroll: true }); window.scrollTo(0, placed);
     requestAnimationFrame(() => { if (document.activeElement === el && Math.abs(window.scrollY - placed) > 1) window.scrollTo(0, placed); });
   }
