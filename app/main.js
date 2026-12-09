@@ -5,19 +5,29 @@
 // Only the click that comes from that tap itself: the last press was a touch, and its click hasn't come yet.
 // "Drawn in between" counts screens, not times: Safari's clock moves in whole milliseconds, and on a busy phone the
 // first tap and the screen it draws can share one, so a time check let the second tap through (BT112).
-let drawnAt = -1e9, screensDrawn = 0, tapNow = null, tapBefore = null;
+// Each click is matched to the oldest tap near it whose click hasn't come yet, and "drawn in between" means since the
+// click of the tap before it: on a busy phone both taps can come before the first one's click, and that click was
+// taken for the second tap's, so the second click got through (GitHub's WebKit run, 2026-12-09).
+let drawnAt = -1e9, screensDrawn = 0, taps = [];
 document.addEventListener("pointerdown", e => {
-  if (e.pointerType !== "touch") { tapNow = tapBefore = null; return; }
-  tapBefore = tapNow; tapNow = { x: e.clientX, y: e.clientY, at: performance.now(), drawn: screensDrawn };
+  if (e.pointerType !== "touch") { taps = []; return; }
+  const now = performance.now();
+  taps = taps.filter(t => now - t.at < 1000);
+  taps.push({ x: e.clientX, y: e.clientY, at: now, clicked: false, drawn: screensDrawn });
 }, true);
-const secondTap = () => {
-  const t = tapNow, b = tapBefore;
-  if (!t || t.clicked) return false;
+const nearTap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 40;
+const secondTap = e => {
+  const now = performance.now(), c = { x: e.clientX, y: e.clientY };
+  const i = taps.findIndex(t => !t.clicked && nearTap(t, c) && now - t.at < 1000);
+  if (i < 0) return false;
+  const t = taps[i], b = taps[i - 1];
   t.clicked = true;
-  return !!(b && t.at - b.at < 500 && t.drawn > b.drawn && Math.hypot(t.x - b.x, t.y - b.y) < 40 && performance.now() - t.at < 1000);
+  t.drawn = screensDrawn; // before this click draws anything
+  return !!(b && t.at - b.at < 500 && screensDrawn > b.drawn && nearTap(t, b));
 };
 app.addEventListener("click", e => {
-  if ((e.detail >= 2 && performance.now() - drawnAt < 500) || (e.isTrusted && secondTap())) { e.preventDefault(); e.stopPropagation(); }
+  const tapped = e.isTrusted && secondTap(e); // always, so each tap's click is matched to it
+  if ((e.detail >= 2 && performance.now() - drawnAt < 500) || tapped) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
 // Right after a change is saved back to the summary, focus is on its Edit, so a second Enter (or Enter held down)

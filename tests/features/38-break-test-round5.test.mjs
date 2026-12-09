@@ -1339,3 +1339,34 @@ describe("BT147. Wage rounding and tiny hours", () => {
     assert.doesNotMatch(week, /e-/);
   });
 });
+
+describe("BT112 follow-up. Both taps of a double tap before the first one's click (GitHub's WebKit run, 2026-12-09)", () => {
+  // Real taps can't be held back in a test, so the page's own tap guard is given the order a busy phone gave it.
+  const run = steps => p.evaluate(steps => {
+    const out = [];
+    for (const [what, x, y] of steps) {
+      if (what === "down") document.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "touch", clientX: x, clientY: y, bubbles: true }));
+      else if (what === "click") out.push(secondTap({ clientX: x, clientY: y }));
+      else if (what === "mouse") document.dispatchEvent(new PointerEvent("pointerdown", { pointerType: "mouse", clientX: x, clientY: y, bubbles: true }));
+      else screensDrawn++; // what the first click did: Continue drew the next question
+    }
+    return out;
+  }, steps);
+  test("down, down, click, draw, click: the second click is ignored", async () => {
+    await reset(p); await pick(p, "appearance");
+    assert.deepEqual(await run([["down", 200, 600], ["down", 200, 600], ["click", 200, 600], ["draw"], ["click", 200, 600]]), [false, true]);
+  });
+  test("the usual order (down, click, draw, down, click) still ignores the second, and a tap after it is let through", async () => {
+    await reset(p); await pick(p, "appearance");
+    assert.deepEqual(await run([["down", 200, 600], ["click", 200, 600], ["draw"], ["down", 200, 600], ["click", 200, 600], ["down", 200, 600], ["click", 200, 600]]), [false, true, false]);
+    // And after the out-of-order pair: the next question's Continue, tapped at once, works.
+    assert.deepEqual(await run([["mouse", 0, 0], ["down", 200, 600], ["down", 200, 600], ["click", 200, 600], ["draw"], ["click", 200, 600], ["down", 200, 600], ["click", 200, 600]]), [false, true, false]);
+  });
+  test("edge: taps far apart, or a mouse press in between, are all let through", async () => {
+    await reset(p); await pick(p, "appearance");
+    assert.deepEqual(await run([["down", 200, 600], ["down", 20, 100], ["click", 200, 600], ["draw"], ["click", 20, 100]]), [false, false]);
+    assert.deepEqual(await run([["mouse", 0, 0], ["down", 200, 600], ["click", 200, 600], ["draw"], ["mouse", 200, 600], ["down", 200, 600], ["click", 200, 600]]), [false, false]);
+    // A click with no tap near it (a key pressed on a button) isn't a tap's.
+    assert.deepEqual(await run([["mouse", 0, 0], ["down", 200, 600], ["click", 200, 600], ["draw"], ["click", 0, 0]]), [false, false]);
+  });
+});
