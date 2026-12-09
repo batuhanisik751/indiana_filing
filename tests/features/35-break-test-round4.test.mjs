@@ -634,11 +634,26 @@ describe("BT67. A quick double tap on Continue on a touch screen doesn't skip or
   test("edge: a mouse click right after a double tap still works", async () => {
     const q = await fresh({ viewport: { width: 375, height: 667 }, hasTouch: true });
     await q.evaluate(() => startSituation("respond"));
+    // On GitHub's WebKit runner (03629e4, fafe28e) this ended on a screen with no choices, which this repo's runs
+    // can't reproduce. Each tap, click and screen drawn is noted, so a failure says where it ended and how.
+    await q.evaluate(() => {
+      const at = () => `cur ${cur} ${mode === "step" ? visible()[cur]?.id : mode}, ${screensDrawn} drawn, last at ${Math.round(drawnAt)}, ${taps.length} taps kept`;
+      window.__ev = [];
+      for (const type of ["pointerdown", "pointercancel", "click"]) window.addEventListener(type, e => {
+        __ev.push(`${Math.round(performance.now())} ${type} ${e.pointerType ?? ""} detail ${e.detail} at ${Math.round(e.clientX)},${Math.round(e.clientY)} on ${e.target.id || e.target.tagName}; before: ${at()}`);
+        setTimeout(() => __ev.push(`    after: ${at()}`), 0);
+      }, true);
+    });
     await q.fill("#ans", VALUES.caseNumber);
     await q.locator("#next").scrollIntoViewIfNeeded();
     const b = await q.locator("#next").boundingBox();
     await q.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await q.waitForTimeout(130); await q.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-    await q.locator("input[name=ans]").first().check({ force: true });
+    const choice = q.locator("input[name=ans]").first();
+    if (!(await choice.waitFor({ state: "attached", timeout: 10000 }).then(() => true, () => false))) {
+      const end = await q.evaluate(() => ({ where: `${mode === "step" ? visible()[cur]?.id : mode} (question ${cur + 1})`, ev: __ev }));
+      assert.fail(`No choice on screen after the double tap: ended on ${end.where}. Button at ${Math.round(b.x + b.width / 2)},${Math.round(b.y + b.height / 2)}.\n${end.ev.join("\n")}`);
+    }
+    await choice.check({ force: true });
     assert.equal(await q.locator("input[name=ans]").first().isChecked(), true);
     await q.context().close();
   });
